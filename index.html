@@ -3,8 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>osu! 回放转隧道</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>osu! 回放转隧道 · 动态谱面生成器</title>
     <style>
         * {
             box-sizing: border-box;
@@ -31,7 +31,6 @@
             margin-bottom: 24px;
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            transition: all 0.2s;
         }
 
         h1 {
@@ -100,6 +99,95 @@
             filter: brightness(1.05);
         }
 
+        /* 隧道参数面板样式 */
+        .control-panel {
+            background: #0c1120;
+            border-radius: 24px;
+            padding: 20px 24px;
+            margin: 24px 0 20px;
+            border: 1px solid #262e44;
+        }
+
+        .control-panel h2 {
+            font-size: 1.4rem;
+            margin-top: 0;
+            margin-bottom: 18px;
+            font-weight: 500;
+            letter-spacing: -0.2px;
+        }
+
+        .mode-selection {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .mode-option {
+            flex: 1;
+            background: #151e2c;
+            border-radius: 20px;
+            padding: 14px 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #2d3850;
+            text-align: center;
+        }
+
+        .mode-option h4 {
+            margin: 0 0 6px 0;
+            font-weight: 600;
+        }
+
+        .mode-option div {
+            font-size: 0.75rem;
+            color: #9aa4bf;
+        }
+
+        .mode-option.selected {
+            background: linear-gradient(135deg, #2e2a5e, #1b1f3a);
+            border-color: #b77cff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .mode-option.selected h4 {
+            color: #e3c9ff;
+        }
+
+        .form-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            background: #070b14;
+            padding: 12px 16px;
+            border-radius: 20px;
+        }
+
+        .form-group label {
+            width: 160px;
+            font-weight: 500;
+            color: #cbd5ff;
+        }
+
+        .form-group input {
+            flex: 1;
+            min-width: 140px;
+            background: #010511;
+            border: 1px solid #3a4570;
+            padding: 8px 14px;
+            border-radius: 40px;
+            color: white;
+            font-family: monospace;
+            font-weight: 500;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #b77cff;
+        }
+
         .info-grid {
             display: flex;
             flex-wrap: wrap;
@@ -126,7 +214,7 @@
 
         .info-value {
             font-weight: 600;
-            font-size: 1rem;
+            font-size: 0.95rem;
             word-break: break-all;
         }
 
@@ -151,7 +239,7 @@
             border-radius: 20px;
             padding: 18px;
             overflow-x: auto;
-            max-height: 500px;
+            max-height: 520px;
             font-size: 12px;
             font-family: 'Fira Code', 'JetBrains Mono', monospace;
             border: 1px solid #2a3246;
@@ -162,7 +250,6 @@
         .array-preview {
             background: #0b0f18;
             border-radius: 20px;
-            padding: 0;
             overflow: hidden;
         }
 
@@ -204,16 +291,21 @@
                 transform: rotate(360deg);
             }
         }
+
+        .refresh-hint {
+            font-size: 0.7rem;
+            color: #7e8aa8;
+            margin-left: 12px;
+        }
     </style>
-    <!-- LZMA-JS 轻量解压库 (纯JS实现LZMA) -->
     <script src="lzma_worker-min.js"></script>
 </head>
 
 <body>
     <div class="container">
         <div class="card">
-            <h1>🎴 osr 回放转隧道</h1>
-            <div class="sub">提取全部动作帧 → 时间轴 & X 坐标 (0-512) → 取反成隧道</div>
+            <h1>🎴 osr 回放转隧道 · 动态谱面</h1>
+            <div class="sub">提取动作轨迹 → 生成隧道风格物件 (X轴0-512) | 支持填充/边框模式</div>
 
             <div class="upload-area" id="dropZone">
                 <p>📂 点击或拖拽 .osr 文件至此</p>
@@ -223,31 +315,32 @@
                 </div>
             </div>
 
+            <!-- 隧道参数面板（与生成逻辑实时联动） -->
             <div class="control-panel">
-                <h2>隧道参数</h2>
-
-                <div class="mode-selection">
-                    <div class="mode-option selected" id="modeFill">
-                        <h4>填充模式</h4>
-                        <div>生成完整的隧道填充</div>
+                <h2>⚙️ 隧道参数</h2>
+                <div class="mode-selection" id="modeSelection">
+                    <div class="mode-option selected" data-mode="fill" id="modeFill">
+                        <h4>✨ 填充模式</h4>
+                        <div>生成完整隧道填充（间隔排列 + 边缘补偿）</div>
                     </div>
-                    <div class="mode-option" id="modeBorder">
-                        <h4>边框模式</h4>
-                        <div>只生成隧道边框</div>
+                    <div class="mode-option" data-mode="border" id="modeBorder">
+                        <h4>🔲 边框模式</h4>
+                        <div>只生成隧道两侧边界 + 屏幕左右边缘</div>
                     </div>
                 </div>
-
                 <div class="form-group">
-                    <label for="tunnelRadius">隧道半径 (像素):</label>
-                    <input type="number" id="tunnelRadius" value="80" min="1" max="512">
+                    <label>🎯 隧道半径 (像素) :</label>
+                    <input type="number" id="tunnelRadius" value="80" min="1" max="512" step="1">
+                    <span class="refresh-hint">← 改变立即刷新隧道</span>
                 </div>
                 <div class="form-group">
-                    <label for="objectInterval">物件间隔 (像素):</label>
-                    <input type="number" id="objectInterval" value="48" min="1" max="200">
+                    <label>📏 物件间隔 (像素) :</label>
+                    <input type="number" id="objectInterval" value="48" min="1" max="200" step="1">
                 </div>
                 <div class="form-group">
-                    <label for="maxMargin">最大允许边距 (像素):</label>
-                    <input type="number" id="maxMargin" value="32" min="0" max="512">
+                    <label>🛡️ 最大允许边距 (像素) :</label>
+                    <input type="number" id="maxMargin" value="32" min="0" max="512" step="2">
+                    <div style="font-size:0.7rem; color:#8f9bb5;">边缘空隙超过此值时自动填补边界物件</div>
                 </div>
             </div>
 
@@ -257,12 +350,11 @@
 
             <div id="resultArea" style="display: none;">
                 <div class="output-header">
-                    <div>
-                        <span>📈 生成隧道 </span>
-                    </div>
+                    <div><span>🎢 隧道谱面预览 (格式: x,y,time,type,hitSound,附加参数)</span></div>
+                    <div class="stats-badge" id="objectCountBadge">物件数: 0</div>
                 </div>
                 <div class="array-preview">
-                    <pre id="outputText">{ }</pre>
+                    <pre id="outputText">{ 等待生成隧道数据 }</pre>
                 </div>
             </div>
 
@@ -271,60 +363,31 @@
             </div>
             <div id="errorMsg" class="error-msg" style="display: none;"></div>
         </div>
+        <footer>⚡ 基于真实回放数据生成 | 半径控制隧道宽度 | 间隔决定疏密 | 边距控制边缘自动填补</footer>
     </div>
 
     <script>
-        // ---------- 二进制解析辅助 (小端) ----------
+        // ---------- 二进制解析器 (与之前相同，稳健) ----------
         class BinaryReader {
             constructor(buffer, offset = 0) {
                 this.view = new DataView(buffer);
                 this.offset = offset;
             }
-            readByte() {
-                const val = this.view.getUint8(this.offset);
-                this.offset += 1;
-                return val;
-            }
-            readShort() {
-                const val = this.view.getInt16(this.offset, true);
-                this.offset += 2;
-                return val;
-            }
-            readUShort() {
-                const val = this.view.getUint16(this.offset, true);
-                this.offset += 2;
-                return val;
-            }
-            readInt() {
-                const val = this.view.getInt32(this.offset, true);
-                this.offset += 4;
-                return val;
-            }
-            readUInt() {
-                const val = this.view.getUint32(this.offset, true);
-                this.offset += 4;
-                return val;
-            }
-            readLong() {
-                // 返回 BigInt (保持精度，不影响偏移)
-                const val = this.view.getBigInt64(this.offset, true);
-                this.offset += 8;
-                return val;
-            }
-            readDouble() {
-                const val = this.view.getFloat64(this.offset, true);
-                this.offset += 8;
-                return val;
-            }
+            readByte() { const val = this.view.getUint8(this.offset); this.offset += 1; return val; }
+            readShort() { const val = this.view.getInt16(this.offset, true); this.offset += 2; return val; }
+            readUShort() { const val = this.view.getUint16(this.offset, true); this.offset += 2; return val; }
+            readInt() { const val = this.view.getInt32(this.offset, true); this.offset += 4; return val; }
+            readUInt() { const val = this.view.getUint32(this.offset, true); this.offset += 4; return val; }
+            readLong() { const val = this.view.getBigInt64(this.offset, true); this.offset += 8; return val; }
+            readDouble() { const val = this.view.getFloat64(this.offset, true); this.offset += 8; return val; }
             readULEB128() {
-                let result = 0;
-                let shift = 0;
+                let result = 0, shift = 0;
                 while (true) {
                     const byte = this.readByte();
                     result |= (byte & 0x7F) << shift;
                     shift += 7;
                     if ((byte & 0x80) === 0) break;
-                    if (shift > 35) throw new Error("ULEB128 超出合理范围");
+                    if (shift > 35) throw new Error("ULEB128超出范围");
                 }
                 return result;
             }
@@ -341,99 +404,59 @@
                 }
                 throw new Error(`无效字符串标记: 0x${marker.toString(16)}`);
             }
-            readBytes(length) {
-                const bytes = new Uint8Array(this.view.buffer, this.offset, length);
-                this.offset += length;
-                return bytes;
-            }
-            getRemaining() {
-                return this.view.byteLength - this.offset;
-            }
+            readBytes(length) { const bytes = new Uint8Array(this.view.buffer, this.offset, length); this.offset += length; return bytes; }
+            getRemaining() { return this.view.byteLength - this.offset; }
         }
 
-        // ---------- 解析 osr 主函数 ----------
+        // ---------- LZMA 解压 + osr 解析 ----------
         async function parseOsr(arrayBuffer) {
             const reader = new BinaryReader(arrayBuffer);
-
-            // 基础头部
-            const gameMode = reader.readByte();          // 0=std,1=taiko,2=catch,3=mania
-            const gameVersion = reader.readInt();        // 创建回放的客户端版本
+            const gameMode = reader.readByte();
+            const gameVersion = reader.readInt();
             const beatmapMd5 = reader.readString();
             const playerName = reader.readString();
             const replayMd5 = reader.readString();
-
-            // 计数判定 (short)
             const count300 = reader.readShort();
             const count100 = reader.readShort();
             const count50 = reader.readShort();
-            const countGeki = reader.readShort();   // 激 / 彩300
-            const countKatu = reader.readShort();   // 喝 / 200
+            const countGeki = reader.readShort();
+            const countKatu = reader.readShort();
             const countMiss = reader.readShort();
-
             const totalScore = reader.readInt();
             const maxCombo = reader.readShort();
-            const perfectFullCombo = reader.readByte(); // 1 = 全连无miss无断滑条
-            const mods = reader.readInt();               // 模组位掩码
-
-            // 生命值图像字符串 (格式 u:v,u:v ...)
+            const perfectFullCombo = reader.readByte();
+            const mods = reader.readInt();
             const lifeBarGraph = reader.readString();
-
-            // 时间戳 (Windows ticks, 从0001-01-01开始)
-            const timestampTicks = reader.readLong();     // BigInt
-
-            // 压缩回放数据长度 (int)
+            const timestampTicks = reader.readLong();
             const compressedDataLen = reader.readInt();
-            if (compressedDataLen < 0 || compressedDataLen > reader.getRemaining()) {
-                throw new Error("压缩数据长度异常");
-            }
+            if (compressedDataLen < 0 || compressedDataLen > reader.getRemaining()) throw new Error("压缩长度异常");
             const compressedData = reader.readBytes(compressedDataLen);
-
-            // 在线成绩ID (long)
             const onlineScoreId = reader.readLong();
-
-            // 如果开启 TargetPractice 模组 (0x800000 = 8388608)，则附加一个double (精准度总和)
+            const targetModBit = 1 << 23;
             let targetPracticeExtra = null;
-            const targetModBit = 1 << 23; // 8388608
-            if ((mods & targetModBit) !== 0 && reader.getRemaining() >= 8) {
-                targetPracticeExtra = reader.readDouble();
-            }
+            if ((mods & targetModBit) !== 0 && reader.getRemaining() >= 8) targetPracticeExtra = reader.readDouble();
 
-            // ========== 解压 LZMA 数据 ==========
-            const lzmaDecompress = (data) => {
-                return new Promise((resolve, reject) => {
-                    // LZMA-JS 库提供全局 LZMA 对象，调用 .decompress 方法
-                    if (typeof LZMA === "undefined") {
-                        reject(new Error("LZMA库未加载完成，请刷新页面重试"));
-                        return;
-                    }
-                    // LZMA.decompress(input, callback, on_progress)  input为Uint8Array
-                    try {
-                        LZMA.decompress(data, (result, error) => {
-                            if (error) {
-                                reject(new Error("LZMA解压失败: " + error));
-                            } else {
-                                // result 是 Uint8Array (解压后的二进制)
-                                resolve(result);
-                            }
-                        });
-                    } catch (e) {
-                        reject(e);
-                    }
-                });
-            };
+            // LZMA 解压
+            const lzmaDecompress = (data) => new Promise((resolve, reject) => {
+                if (typeof LZMA === "undefined") reject(new Error("LZMA库未加载"));
+                try {
+                    LZMA.decompress(data, (result, error) => {
+                        if (error) reject(new Error("LZMA解压失败: " + error));
+                        else resolve(result);
+                    });
+                } catch (e) { reject(e); }
+            });
 
             let decompressedBytes;
             try {
                 decompressedBytes = await lzmaDecompress(compressedData);
             } catch (err) {
-                throw new Error(`LZMA解压异常: ${err.message}`);
+                throw new Error(`解压异常: ${err.message}`);
             }
 
-            // 解压后文本 (UTF-8)
-            let replayText = decompressedBytes;
-
-
-            // 解析动作序列: 每行格式 w|x|y|z  (w为距上一动作的毫秒数, x,y坐标, z按键)
+            // BUG!! 不需要转码
+            // const replayText = new TextDecoder("utf-8").decode(decompressedBytes);
+            const replayText = decompressedBytes;
             const lines = replayText.split(/,/);
             const frames = [];
             let currentTime = 0;
@@ -441,46 +464,26 @@
             for (let line of lines) {
                 line = line.trim();
                 if (line === "") continue;
-                // 有些行可能是随机种子帧: "-12345|0|0|seed" 格式也符合四个字段，照常解析
                 const parts = line.split('|');
                 if (parts.length < 4) continue;
-                const wRaw = parts[0];
-                const xRaw = parts[1];
-                // const yRaw = parts[2]; 不需要但可忽略
-                // const zRaw = parts[3];
-                // 解析数值
-                let deltaTime = parseInt(wRaw, 10);
+                const deltaTime = parseInt(parts[0], 10);
                 if (isNaN(deltaTime)) continue;
-                let xCoord = parseFloat(xRaw);
+                let xCoord = parseFloat(parts[1]);
                 if (isNaN(xCoord)) continue;
-                // 累计绝对时间
                 currentTime += deltaTime;
-                frames.push({
-                    t: currentTime,
-                    x: xCoord
-                });
+                // 边界裁剪 X 坐标 0-512 (osu! 标准范围)
+                xCoord = Math.min(512, Math.max(0, xCoord));
+                frames.push({ t: currentTime, x: xCoord });
             }
+            if (frames.length === 0) throw new Error("未解析到任何动作帧");
 
-            if (frames.length === 0) {
-                throw new Error("未从回放数据中解析到任何有效动作帧");
-            }
-
-            // 返回元数据 + 坐标数组
             return {
                 meta: {
-                    gameMode,
-                    gameVersion,
-                    beatmapMd5,
-                    playerName,
-                    replayMd5,
+                    gameMode, gameVersion, beatmapMd5, playerName, replayMd5,
                     count300, count100, count50, countGeki, countKatu, countMiss,
-                    totalScore,
-                    maxCombo,
-                    perfectFC: perfectFullCombo === 1,
-                    mods: mods,
-                    lifeBarGraph: lifeBarGraph.substring(0, 80) + (lifeBarGraph.length > 80 ? "…" : ""),
-                    timestampTicks: timestampTicks.toString(),
-                    onlineScoreId: onlineScoreId.toString(),
+                    totalScore, maxCombo, perfectFC: perfectFullCombo === 1,
+                    mods, lifeBarGraph: lifeBarGraph.substring(0, 80) + (lifeBarGraph.length > 80 ? "…" : ""),
+                    timestampTicks: timestampTicks.toString(), onlineScoreId: onlineScoreId.toString(),
                     targetPracticeExtra: targetPracticeExtra !== null ? targetPracticeExtra : null
                 },
                 frames: frames,
@@ -489,7 +492,7 @@
             };
         }
 
-        // ---------- UI 交互 ----------
+        // ---------- UI 元素绑定 ----------
         const fileInput = document.getElementById("fileInput");
         const selectBtn = document.getElementById("selectFileBtn");
         const dropZone = document.getElementById("dropZone");
@@ -497,36 +500,31 @@
         const metadataArea = document.getElementById("metadataArea");
         const resultArea = document.getElementById("resultArea");
         const outputTextPre = document.getElementById("outputText");
-        const frameCountSpan = document.getElementById("frameCount");
+        const objectCountBadge = document.getElementById("objectCountBadge");
         const loadingDiv = document.getElementById("loadingMsg");
         const errorDiv = document.getElementById("errorMsg");
 
-        let currentFrames = [];  // 存储当前解析出的帧数组 {t, x}
-        let currentNotes = [];  // 存储对帧数组 {t, x} 对应的note数组
-        let fillNotes = [];  // 存储取反后的note数组
+        // 参数DOM
+        const radiusInput = document.getElementById("tunnelRadius");
+        const intervalInput = document.getElementById("objectInterval");
+        const marginInput = document.getElementById("maxMargin");
+        const modeFillDiv = document.getElementById("modeFill");
+        const modeBorderDiv = document.getElementById("modeBorder");
 
-        function hideError() {
-            errorDiv.style.display = "none";
-            errorDiv.innerText = "";
-        }
+        // 核心数据
+        let currentFrames = [];          // 原始帧数据 {t, x}
+        let currentMeta = null;          // 元数据
+        let currentMode = "fill";        // 'fill' 或 'border'
 
-        function showError(msg) {
-            errorDiv.innerText = msg;
-            errorDiv.style.display = "block";
-            resultArea.style.display = "none";
-            infoPanel.style.display = "none";
-        }
-
+        // 辅助函数
+        function hideError() { errorDiv.style.display = "none"; errorDiv.innerText = ""; }
+        function showError(msg) { errorDiv.innerText = msg; errorDiv.style.display = "block"; resultArea.style.display = "none"; infoPanel.style.display = "none"; }
         function setLoading(loading) {
-            if (loading) {
-                loadingDiv.style.display = "flex";
-                resultArea.style.display = "none";
-                infoPanel.style.display = "none";
-                hideError();
-            } else {
-                loadingDiv.style.display = "none";
-            }
+            if (loading) { loadingDiv.style.display = "flex"; resultArea.style.display = "none"; infoPanel.style.display = "none"; hideError(); }
+            else { loadingDiv.style.display = "none"; }
         }
+
+        function escapeHtml(str) { if (!str) return ""; return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
 
         function renderMetadata(meta) {
             const modeMap = ["osu!standard", "osu!taiko", "osu!catch", "osu!mania"];
@@ -534,7 +532,6 @@
             const modsHex = "0x" + meta.mods.toString(16).toUpperCase();
             const perfectFlag = meta.perfectFC ? "✅ 全连" : "❌ 非全连";
             const extraTarget = meta.targetPracticeExtra ? `目标练习精度总和: ${meta.targetPracticeExtra.toFixed(4)}` : "无";
-
             metadataArea.innerHTML = `
             <div class="info-item"><div class="info-label">玩家</div><div class="info-value">${escapeHtml(meta.playerName) || "?"}</div></div>
             <div class="info-item"><div class="info-label">谱面MD5</div><div class="info-value" style="font-size:0.75rem;">${escapeHtml(meta.beatmapMd5) || "—"}</div></div>
@@ -544,27 +541,185 @@
             <div class="info-item"><div class="info-label">判定</div><div class="info-value">300:${meta.count300} 100:${meta.count100} 50:${meta.count50}<br>激:${meta.countGeki} 喝:${meta.countKatu} Miss:${meta.countMiss}</div></div>
             <div class="info-item"><div class="info-label">FC状态</div><div class="info-value">${perfectFlag}</div></div>
             <div class="info-item"><div class="info-label">额外信息</div><div class="info-value">${extraTarget}</div></div>
+            <div class="info-item"><div class="info-label">动作帧总数</div><div class="info-value">${currentFrames.length} 帧</div></div>
         `;
             infoPanel.style.display = "block";
         }
 
-        function renderGeneratedNotes(lines) {
-            if (!lines || lines.length === 0) {
+        // ----- 核心隧道生成逻辑 (基于原始帧生成带动态Y的note, 然后按照模式生成物件)-----
+        // 从原始帧生成note列表 (沿用原本的动态Y轴趣味逻辑，保证视觉层次)
+        // 由于frames间隔时间很短，短时间物件量可能过多，需要限制最小t间隔=32ms，删除部分物件
+        function buildNotesFromFrames(frames) {
+            let y = 0;
+            let lastT = -1000; // 初始化为足够早的时间，确保第一个帧被处理
+            const notes = [];
+            for (const frame of frames) {
+                // 限制最小时间间隔
+                if (frame.t - lastT >= 32) {
+                    lastT = frame.t;
+                    // 更新y轴位置以保持视觉层次
+                    y = y > 384 ? y - 384 : y + 8;
+                }
+                else {
+                    // 时间过近，跳过此帧的物件生成
+                    continue;
+                }
+                notes.push({
+                    x: frame.x,
+                    y: y,
+                    time: frame.t,
+                    type: "1",
+                    hitSound: "0",
+                    rest: "0:0:0:0:"
+                });
+            }
+            return notes;
+        }
+
+        // 填充模式 (生成间隔隧道 + 基于边距的边缘补充)
+        function generateFillObjects(baseNote, radius, interval, margin) {
+            const leftObjects = [];
+            const rightObjects = [];
+            const centerX = baseNote.x;
+
+            // 左侧物件 (从中心 - radius 开始向左递减间隔)
+            for (let x = centerX - radius; x >= 0; x -= interval) {
+                if (Math.abs(x - centerX) > 0.01) { // 排除中心完全重叠 (中心点本身不需要额外生成)
+                    leftObjects.push({ ...baseNote, x: x });
+                }
+            }
+            // 右侧物件
+            for (let x = centerX + radius; x <= 512; x += interval) {
+                if (Math.abs(x - centerX) > 0.01) {
+                    rightObjects.push({ ...baseNote, x: x });
+                }
+            }
+
+            // 边缘空隙处理: 根据 margin 阈值决定是否补充边界物件 (x=0 / x=512)
+            let needLeftEdge = false, needRightEdge = false;
+            if (leftObjects.length > 0) {
+                const leftmost = Math.min(...leftObjects.map(o => o.x));
+                if (leftmost > margin) needLeftEdge = true;
+            } else {
+                // 完全没有左侧物件 (例如半径内左侧没有生成任何点) 且中心离左边较远
+                if (centerX - radius > margin) needLeftEdge = true;
+            }
+            if (rightObjects.length > 0) {
+                const rightmost = Math.max(...rightObjects.map(o => o.x));
+                if (512 - rightmost > margin) needRightEdge = true;
+            } else {
+                if (512 - (centerX + radius) > margin) needRightEdge = true;
+            }
+
+            if (needLeftEdge) leftObjects.push({ ...baseNote, x: 0, isEdge: true });
+            if (needRightEdge) rightObjects.push({ ...baseNote, x: 512, isEdge: true });
+
+            // 排序保证顺序美观 (按x增序)
+            leftObjects.sort((a, b) => a.x - b.x);
+            rightObjects.sort((a, b) => a.x - b.x);
+            return [...leftObjects, ...rightObjects];
+        }
+
+        // 边框模式: 生成隧道两侧边缘 + 强制左右边界 (0和512)
+        function generateBorderObjects(baseNote, radius, interval, margin) {
+            const objects = [];
+            const leftX = baseNote.x - radius;
+            const rightX = baseNote.x + radius;
+            if (leftX >= 0 && leftX <= 512) objects.push({ ...baseNote, x: leftX });
+            if (rightX >= 0 && rightX <= 512) objects.push({ ...baseNote, x: rightX });
+            // 添加绝对边缘 (0 和 512) 避免丢失极限区域
+            if (!objects.some(o => Math.abs(o.x - 0) < 0.1)) objects.push({ ...baseNote, x: 0, isEdge: true });
+            if (!objects.some(o => Math.abs(o.x - 512) < 0.1)) objects.push({ ...baseNote, x: 512, isEdge: true });
+            // 可选: 去重同x同时间 (简化，保留全部也无大碍)
+            return objects;
+        }
+
+        // 格式化输出物件 (time取整, x取整)
+        function formatObject(obj) {
+            const xInt = Math.round(obj.x);
+            const timeInt = Math.round(obj.time);
+            return `${xInt},${obj.y},${timeInt},${obj.type},${obj.hitSound}${obj.rest ? ',' + obj.rest : ''}`;
+        }
+
+        // 核心刷新函数: 根据 currentFrames + UI参数 生成最终隧道谱面
+        function refreshTunnel() {
+            if (!currentFrames || currentFrames.length === 0) {
+                // 没有加载回放时，不清除界面但避免报错
+                if (resultArea.style.display !== "none") resultArea.style.display = "none";
                 return;
             }
-            outputTextPre.innerText = lines.join("\n");
+
+            try {
+                // 1. 获取UI参数并限制范围
+                let radius = parseInt(radiusInput.value, 10);
+                let interval = parseInt(intervalInput.value, 10);
+                let margin = parseInt(marginInput.value, 10);
+                if (isNaN(radius)) radius = 80;
+                if (isNaN(interval)) interval = 48;
+                if (isNaN(margin)) margin = 32;
+                radius = Math.min(512, Math.max(1, radius));
+                interval = Math.min(200, Math.max(1, interval));
+                margin = Math.min(512, Math.max(0, margin));
+
+                // 2. 从原始帧构建note列表 (动态y轴)
+                const notes = buildNotesFromFrames(currentFrames);
+
+                // 3. 根据模式生成所有物件
+                let allObjects = [];
+                const mode = currentMode;
+
+                for (const note of notes) {
+                    let generated = [];
+                    if (mode === 'fill') {
+                        generated = generateFillObjects(note, radius, interval, margin);
+                    } else { // border模式
+                        generated = generateBorderObjects(note, radius, interval, margin);
+                    }
+                    // 过滤掉time < 100 的无效物件 (osr带有少数开头位置)
+                    generated = generated.filter(obj => obj.time > 100);
+                    allObjects.push(...generated);
+                }
+
+                // 4. 按照时间排序 (保证谱面时间轴正确)
+                allObjects.sort((a, b) => a.time - b.time);
+
+                // 5. 格式化并展示
+                const outputLines = allObjects.map(obj => formatObject(obj));
+                outputTextPre.innerText = outputLines.length ? outputLines.join("\n") : "# 无任何隧道物件生成，请调整半径/间隔参数";
+                objectCountBadge.innerText = `物件数: ${outputLines.length}`;
+
+                resultArea.style.display = "block";
+            } catch (err) {
+                console.error(err);
+                outputTextPre.innerText = `生成隧道时出错: ${err.message}`;
+                objectCountBadge.innerText = `物件数: 0`;
+                resultArea.style.display = "block";
+            }
         }
 
-        function escapeHtml(str) {
-            if (!str) return "";
-            return str.replace(/[&<>]/g, function (m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
-                return m;
-            });
+        // 模式切换UI & 内部状态联动
+        function setActiveMode(mode) {
+            currentMode = mode;
+            if (mode === 'fill') {
+                modeFillDiv.classList.add("selected");
+                modeBorderDiv.classList.remove("selected");
+            } else {
+                modeBorderDiv.classList.add("selected");
+                modeFillDiv.classList.remove("selected");
+            }
+            if (currentFrames && currentFrames.length > 0) refreshTunnel();
         }
 
+        // 监听所有参数变化
+        function bindParameterEvents() {
+            radiusInput.addEventListener("input", () => { if (currentFrames?.length) refreshTunnel(); });
+            intervalInput.addEventListener("input", () => { if (currentFrames?.length) refreshTunnel(); });
+            marginInput.addEventListener("input", () => { if (currentFrames?.length) refreshTunnel(); });
+            modeFillDiv.addEventListener("click", () => setActiveMode("fill"));
+            modeBorderDiv.addEventListener("click", () => setActiveMode("border"));
+        }
+
+        // 处理上传文件主流程
         async function handleFile(file) {
             if (!file || !file.name.toLowerCase().endsWith(".osr")) {
                 showError("请选择一个有效的 .osr 文件");
@@ -578,51 +733,13 @@
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const result = await parseOsr(arrayBuffer);
-                // 存储帧数据供导出
                 currentFrames = result.frames;
-                // 原始note
-                let y = 0;
-                currentNotes = currentFrames.map(f => {
-                    y = y > 384 ? y - 384 : y + 8;
-                    let note = {
-                        x: f.x,
-                        y: y,
-                        time: f.t,
-                        type: "1",
-                        hitSound: "0",
-                        rest: "0:0:0:0:",
-                    };
-                    return note;
-                });
-                // 取反note
-                let outputLines = [];
-                const radius = 80; // 隧道半径
-                const interval = 48; // 物件间隔
-                const margin = 32; // 边缘空隙阈值
-                const currentMode = "border"; // "fill" 或 "border"
-                for (let obj of currentNotes) {
-                    let generatedObjects = [];
-
-                    if (currentMode === 'fill') {
-                        // 填充模式
-                        generatedObjects = generateFillObjects(obj, radius, interval, margin, false);
-                    } else {
-                        // 边框模式
-                        generatedObjects = generateBorderObjects(obj, radius, interval, margin);
-                    }
-                    // 删除t<=1的物件
-                    generatedObjects = generatedObjects.filter(o => o.time > 1);
-                    // 将生成的物件添加到输出
-                    generatedObjects.forEach(o => {
-                        outputLines.push(formatObject(o));
-                    });
-                }
+                currentMeta = result.meta;
 
                 // 显示元数据
-                renderMetadata(result.meta);
-                // 显示生成的Note
-                renderGeneratedNotes(outputLines);
-                resultArea.style.display = "block";
+                renderMetadata(currentMeta);
+                // 立即生成隧道 (基于当前UI参数)
+                refreshTunnel();
                 setLoading(false);
             } catch (err) {
                 console.error(err);
@@ -634,176 +751,39 @@
             }
         }
 
-        // 生成物件行字符串
-        function formatObject(obj) {
-            obj.x = Math.round(obj.x);
-            return `${obj.x},${obj.y},${obj.time},${obj.type},${obj.hitSound}${obj.rest ? ',' + obj.rest : ''}`;
-        }
-
-        // 生成填充模式的隧道物件（原有的逻辑）
-        function generateFillObjects(obj, radius, interval, margin, isEdge) {
-            const leftObjects = [];
-            const rightObjects = [];
-
-            // 左侧物件（从中心-半径开始，每次减间隔）
-            for (let x = obj.x - radius; x >= 0; x -= interval) {
-                if (x !== obj.x) { // 排除中心点
-                    leftObjects.push({
-                        ...obj,
-                        x: x
-                    });
-                }
-            }
-
-            // 右侧物件（从中心+半径开始，每次加间隔）
-            for (let x = obj.x + radius; x <= 512; x += interval) {
-                if (x !== obj.x) { // 排除中心点
-                    rightObjects.push({
-                        ...obj,
-                        x: x
-                    });
-                }
-            }
-
-            // 检查边缘空隙，如果需要则添加边缘物件
-            // 左侧边缘
-            if (leftObjects.length > 0) {
-                const leftMostX = Math.min(...leftObjects.map(o => o.x));
-                if (leftMostX > margin || isEdge) {
-                    // 在边框模式下，总是添加边缘物件
-                    leftObjects.push({
-                        ...obj,
-                        x: 0,
-                        isEdge: true
-                    });
-                }
-            } else if (isEdge) {
-                // 如果没有左侧物件，但在边框模式下，仍然添加边缘物件
-                leftObjects.push({
-                    ...obj,
-                    x: 0,
-                    isEdge: true
-                });
-            }
-
-            // 右侧边缘
-            if (rightObjects.length > 0) {
-                const rightMostX = Math.max(...rightObjects.map(o => o.x));
-                if (512 - rightMostX > margin || isEdge) {
-                    // 在边框模式下，总是添加边缘物件
-                    rightObjects.push({
-                        ...obj,
-                        x: 512,
-                        isEdge: true
-                    });
-                }
-            } else if (isEdge) {
-                // 如果没有右侧物件，但在边框模式下，仍然添加边缘物件
-                rightObjects.push({
-                    ...obj,
-                    x: 512,
-                    isEdge: true
-                });
-            }
-
-            // 左侧物件按x从小到大排序，右侧物件按x从小到大排序
-            leftObjects.sort((a, b) => a.x - b.x);
-            rightObjects.sort((a, b) => a.x - b.x);
-
-            return [...leftObjects, ...rightObjects];
-        }
-
-        // 生成边框模式的隧道物件
-        function generateBorderObjects(obj, radius, interval, margin) {
-            const objects = [];
-
-            // 只生成两侧边缘物件
-            // 左侧边缘物件
-            const leftX = obj.x - radius;
-            if (leftX >= 0) {
-                objects.push({
-                    ...obj,
-                    x: leftX
-                });
-            }
-
-            // 右侧边缘物件
-            const rightX = obj.x + radius;
-            if (rightX <= 512) {
-                objects.push({
-                    ...obj,
-                    x: rightX
-                });
-            }
-
-            // 添加x=0和x=512的边缘物件（如果它们不在已生成的物件中）
-            // 检查是否需要添加x=0
-            if (objects.findIndex(o => o.x === 0) === -1) {
-                objects.push({
-                    ...obj,
-                    x: 0,
-                    isEdge: true
-                });
-            }
-
-            // 检查是否需要添加x=512
-            if (objects.findIndex(o => o.x === 512) === -1) {
-                objects.push({
-                    ...obj,
-                    x: 512,
-                    isEdge: true
-                });
-            }
-
-            return objects;
-        }
-
-        // 事件绑定
-        fileInput.addEventListener("change", (e) => {
-            if (e.target.files && e.target.files.length) {
-                handleFile(e.target.files[0]);
-            }
-        });
-
-        // 拖拽上传
-        dropZone.addEventListener("dragover", (e) => {
-            e.preventDefault();
-            dropZone.style.borderColor = "#b77cff";
-            dropZone.style.background = "#1b2335";
-        });
-        dropZone.addEventListener("dragleave", () => {
-            dropZone.style.borderColor = "#3e4a6b";
-            dropZone.style.background = "#101624";
-        });
+        // 文件拖拽/选择事件
+        fileInput.addEventListener("change", (e) => { if (e.target.files?.length) handleFile(e.target.files[0]); });
+        // BUG!! 直接点击dropZone触发2次文件选择
+        // selectBtn.addEventListener("click", () => fileInput.click());
+        dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.borderColor = "#b77cff"; dropZone.style.background = "#1b2335"; });
+        dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = "#3e4a6b"; dropZone.style.background = "#101624"; });
         dropZone.addEventListener("drop", (e) => {
             e.preventDefault();
             dropZone.style.borderColor = "#3e4a6b";
             dropZone.style.background = "#101624";
             const files = e.dataTransfer.files;
-            if (files && files.length) {
+            if (files?.length) {
                 const file = files[0];
-                if (file.name.toLowerCase().endsWith(".osr")) {
-                    handleFile(file);
-                } else {
-                    showError("拖拽的文件不是 .osr 格式");
-                }
+                if (file.name.toLowerCase().endsWith(".osr")) handleFile(file);
+                else showError("拖拽的文件不是 .osr 格式");
             }
         });
         dropZone.addEventListener("click", () => fileInput.click());
 
-        // 预检 LZMA 库加载
+        // 初始化事件、模式默认填充
+        bindParameterEvents();
+        setActiveMode("fill");   // 默认填充模式
+
+        // 检测LZMA库
         if (typeof LZMA === "undefined") {
-            console.warn("等待LZMA库加载...");
-            const waitInterval = setInterval(() => {
+            const waitLzma = setInterval(() => {
                 if (typeof LZMA !== "undefined") {
-                    clearInterval(waitInterval);
-                    console.log("LZMA库就绪");
+                    clearInterval(waitLzma);
+                    console.log("✅ LZMA 已就绪");
                 }
             }, 200);
             setTimeout(() => {
-                if (typeof LZMA === "undefined") {
-                    showError("LZMA解压库加载失败，请检查网络后刷新页面重试");
-                }
+                if (typeof LZMA === "undefined") showError("LZMA解压库加载失败，请检查网络后刷新页面");
             }, 5000);
         }
     </script>
