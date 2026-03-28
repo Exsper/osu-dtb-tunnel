@@ -1,686 +1,812 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Osu!隧道取反谱面生成器</title>
+    <title>osu! 回放转隧道</title>
     <style>
         * {
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        
+
         body {
-            background-color: #1a1a2e;
-            color: #e0e0e0;
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', system-ui, sans-serif;
+            background: #0a0f1e;
+            color: #eef2ff;
             margin: 0;
-            padding: 20px;
-            line-height: 1.6;
+            padding: 24px;
         }
-        
+
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
-            background-color: #16213e;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
         }
-        
-        header {
-            background-color: #0f3460;
-            padding: 20px 30px;
-            text-align: center;
-            border-bottom: 2px solid #00adb5;
+
+        .card {
+            background: rgba(20, 28, 40, 0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 28px;
+            padding: 24px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.2s;
         }
-        
+
         h1 {
-            margin: 0;
-            color: #00adb5;
-            font-size: 28px;
+            font-size: 1.9rem;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ff8c8c, #b77cff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
         }
-        
-        .subtitle {
-            color: #8a8a8a;
-            margin-top: 5px;
+
+        .sub {
+            color: #9aa4bf;
+            border-left: 3px solid #ff7e5e;
+            padding-left: 16px;
+            margin-top: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
         }
-        
-        .content {
+
+        .upload-area {
+            border: 2px dashed #3e4a6b;
+            border-radius: 24px;
+            padding: 30px 20px;
+            text-align: center;
+            background: #101624;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #b77cff;
+            background: #151e2c;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(95deg, #5b3cc4, #3b2a7a);
+            border: none;
+            color: white;
+            padding: 8px 22px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: #2a3448;
+        }
+
+        .btn-secondary:hover {
+            background: #3d4b6e;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+        }
+
+        .info-grid {
             display: flex;
             flex-wrap: wrap;
-            padding: 20px;
+            gap: 16px;
+            margin-bottom: 24px;
+            background: #0c1120;
+            border-radius: 20px;
+            padding: 16px 20px;
+            font-size: 0.85rem;
         }
-        
-        .input-section, .output-section {
-            flex: 1;
-            min-width: 300px;
-            padding: 20px;
+
+        .info-item {
+            flex: 1 1 200px;
+            border-left: 2px solid #3a4570;
+            padding-left: 12px;
         }
-        
-        .input-section {
-            border-right: 1px solid #2d4059;
+
+        .info-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8f9bb5;
         }
-        
-        .control-panel {
-            background-color: #2d4059;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
+
+        .info-value {
+            font-weight: 600;
+            font-size: 1rem;
+            word-break: break-all;
         }
-        
-        h2 {
-            color: #00adb5;
-            margin-top: 0;
-            border-bottom: 1px solid #3a506b;
-            padding-bottom: 10px;
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
         }
-        
-        .form-group {
-            margin-bottom: 15px;
-        }
-        
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-        
-        input[type="number"] {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #3a506b;
-            border-radius: 4px;
-            background-color: #1a1a2e;
-            color: #e0e0e0;
-            font-size: 16px;
-        }
-        
-        textarea {
-            width: 100%;
-            height: 200px;
-            padding: 12px;
-            border: 1px solid #3a506b;
-            border-radius: 4px;
-            background-color: #1a1a2e;
-            color: #e0e0e0;
+
+        .stats-badge {
+            background: #1e2a3e;
+            border-radius: 40px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
             font-family: monospace;
-            font-size: 14px;
-            resize: vertical;
         }
-        
-        .buttons {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-        }
-        
-        button {
-            flex: 1;
-            padding: 12px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
-        
-        #generateBtn {
-            background-color: #00adb5;
-            color: white;
-        }
-        
-        #generateBtn:hover {
-            background-color: #00969d;
-            transform: translateY(-2px);
-        }
-        
-        #resetBtn {
-            background-color: #3a506b;
-            color: white;
-        }
-        
-        #resetBtn:hover {
-            background-color: #2d4059;
-            transform: translateY(-2px);
-        }
-        
-        #exampleBtn {
-            background-color: #6a5acd;
-            color: white;
-        }
-        
-        #exampleBtn:hover {
-            background-color: #5a4abc;
-            transform: translateY(-2px);
-        }
-        
-        .output-section textarea {
-            height: 350px;
-            background-color: #1a1a2e;
-        }
-        
-        .info-box {
-            background-color: #2d4059;
-            padding: 15px;
-            border-radius: 8px;
-            margin-top: 20px;
-            font-size: 14px;
-        }
-        
-        .info-box h3 {
-            margin-top: 0;
-            color: #00adb5;
-        }
-        
-        .visualization {
-            background-color: #1a1a2e;
-            border: 1px solid #3a506b;
-            border-radius: 8px;
-            padding: 15px;
-            margin-top: 20px;
-        }
-        
-        .screen {
-            width: 100%;
-            height: 150px;
-            background-color: #0d1117;
-            border: 2px solid #3a506b;
-            border-radius: 4px;
-            position: relative;
-            margin-top: 10px;
-        }
-        
-        .center-line {
-            position: absolute;
-            top: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 1px;
-            height: 100%;
-            background-color: #3a506b;
-        }
-        
-        .tunnel-center {
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            background-color: #00adb5;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-        }
-        
-        .tunnel-point {
-            position: absolute;
-            width: 6px;
-            height: 6px;
-            background-color: #ff5722;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-        }
-        
-        .legend {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            margin-top: 10px;
+
+        pre {
+            background: #03060c;
+            border-radius: 20px;
+            padding: 18px;
+            overflow-x: auto;
+            max-height: 500px;
             font-size: 12px;
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            border: 1px solid #2a3246;
+            white-space: pre-wrap;
+            word-wrap: break-word;
         }
-        
-        .legend-item {
+
+        .array-preview {
+            background: #0b0f18;
+            border-radius: 20px;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .flex-btns {
             display: flex;
-            align-items: center;
-            gap: 5px;
+            gap: 12px;
+            margin: 18px 0 8px;
         }
-        
-        .legend-color {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
+
+        .error-msg {
+            color: #ffa098;
+            background: #3e1e2a;
+            border-radius: 20px;
+            padding: 14px 18px;
+            font-weight: 500;
         }
-        
-        .legend-center {
-            background-color: #00adb5;
-        }
-        
-        .legend-point {
-            background-color: #ff5722;
-        }
-        
-        .status {
-            margin-top: 15px;
-            padding: 10px;
-            border-radius: 4px;
+
+        footer {
+            font-size: 0.7rem;
             text-align: center;
-            font-weight: bold;
+            color: #5d6f8f;
+            margin-top: 30px;
         }
-        
-        .success {
-            background-color: rgba(0, 173, 181, 0.2);
-            color: #00adb5;
-            border: 1px solid #00adb5;
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #b77cff;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
         }
-        
-        .error {
-            background-color: rgba(244, 67, 54, 0.2);
-            color: #f44336;
-            border: 1px solid #f44336;
-        }
-        
-        @media (max-width: 768px) {
-            .input-section, .output-section {
-                flex: 100%;
-                border-right: none;
-                border-bottom: 1px solid #2d4059;
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
             }
         }
-        
-        .example-item {
-            margin-bottom: 10px;
-            padding: 8px;
-            background-color: rgba(255, 255, 255, 0.05);
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 13px;
-            cursor: pointer;
-        }
-        
-        .example-item:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-        }
     </style>
+    <!-- LZMA-JS 轻量解压库 (纯JS实现LZMA) -->
+    <script src="lzma_worker-min.js"></script>
 </head>
+
 <body>
     <div class="container">
-        <header>
-            <h1>Osu!隧道取反谱面生成器</h1>
-            <p class="subtitle">将中心物件转换为隧道形状的观赏谱面</p>
-        </header>
-        
-        <div class="content">
-            <div class="input-section">
-                <div class="control-panel">
-                    <h2>隧道参数</h2>
-                    <div class="form-group">
-                        <label for="tunnelRadius">隧道半径 (像素):</label>
-                        <input type="number" id="tunnelRadius" value="80" min="1" max="512">
-                    </div>
-                    <div class="form-group">
-                        <label for="objectInterval">物件间隔 (像素):</label>
-                        <input type="number" id="objectInterval" value="48" min="1" max="200">
-                    </div>
-                    <div class="form-group">
-                        <label for="maxMargin">最大允许边距 (像素):</label>
-                        <input type="number" id="maxMargin" value="32" min="0" max="512">
-                    </div>
-                </div>
-                
-                <h2>输入原始物件</h2>
-                <p>每行一个物件，格式：x,y,时间(毫秒),类型,打击音效,...</p>
-                <textarea id="inputObjects" placeholder="在此粘贴osu!谱面物件，每行一个...">
-288,240,80,5,0,0:0:0:0:
-312,112,100,5,0,0:0:0:0:
-                </textarea>
-                
-                <div class="buttons">
-                    <button id="exampleBtn">加载示例</button>
-                    <button id="resetBtn">重置</button>
-                    <button id="generateBtn">生成隧道物件</button>
-                </div>
-                
-                <div class="visualization">
-                    <h3>隧道可视化</h3>
-                    <p>屏幕尺寸: 512×384 像素</p>
-                    <div class="screen" id="tunnelScreen">
-                        <div class="center-line"></div>
-                        <!-- 隧道点和中心点将通过JavaScript动态添加 -->
-                    </div>
-                    <div class="legend">
-                        <div class="legend-item">
-                            <div class="legend-color legend-center"></div>
-                            <span>隧道中心</span>
-                        </div>
-                        <div class="legend-item">
-                            <div class="legend-color legend-point"></div>
-                            <span>隧道点</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="info-box">
-                    <h3>使用说明</h3>
-                    <ul>
-                        <li>输入osu!谱面物件，每行一个物件</li>
-                        <li>设置隧道半径、物件间隔和最大允许边距</li>
-                        <li>点击"生成隧道物件"进行转换</li>
-                        <li>转换后的物件会出现在右侧输出区域</li>
-                        <li>超出屏幕范围(0-512)的物件会被自动过滤</li>
-                        <li>如果边缘空隙大于最大允许边距，会在边缘(0或512)添加物件</li>
-                    </ul>
+        <div class="card">
+            <h1>🎴 osr 回放转隧道</h1>
+            <div class="sub">提取全部动作帧 → 时间轴 & X 坐标 (0-512) → 取反成隧道</div>
+
+            <div class="upload-area" id="dropZone">
+                <p>📂 点击或拖拽 .osr 文件至此</p>
+                <input type="file" id="fileInput" accept=".osr" />
+                <div style="margin-top: 16px;">
+                    <button class="btn" id="selectFileBtn">选择文件</button>
                 </div>
             </div>
-            
-            <div class="output-section">
-                <h2>输出隧道物件</h2>
-                <p>转换结果：</p>
-                <textarea id="outputObjects" readonly placeholder="生成的隧道物件将显示在这里..."></textarea>
-                
-                <div class="info-box">
-                    <h3>转换规则</h3>
-                    <ol>
-                        <li>每个原始物件会被转换为左右两侧的多个物件</li>
-                        <li>原始物件（中心）会被删除</li>
-                        <li>左侧物件：从中心x-半径开始，每次减物件间隔，直到x<0</li>
-                        <li>右侧物件：从中心x+半径开始，每次加物件间隔，直到x>512</li>
-                        <li>如果左侧第一个有效物件距离左边缘>最大允许边距，在x=0处添加一个物件</li>
-                        <li>如果右侧最后一个有效物件距离右边缘>最大允许边距，在x=512处添加一个物件</li>
-                    </ol>
+
+            <div class="control-panel">
+                <h2>隧道参数</h2>
+
+                <div class="mode-selection">
+                    <div class="mode-option selected" id="modeFill">
+                        <h4>填充模式</h4>
+                        <div>生成完整的隧道填充</div>
+                    </div>
+                    <div class="mode-option" id="modeBorder">
+                        <h4>边框模式</h4>
+                        <div>只生成隧道边框</div>
+                    </div>
                 </div>
-                
-                <div id="statusMessage" class="status"></div>
+
+                <div class="form-group">
+                    <label for="tunnelRadius">隧道半径 (像素):</label>
+                    <input type="number" id="tunnelRadius" value="80" min="1" max="512">
+                </div>
+                <div class="form-group">
+                    <label for="objectInterval">物件间隔 (像素):</label>
+                    <input type="number" id="objectInterval" value="48" min="1" max="200">
+                </div>
+                <div class="form-group">
+                    <label for="maxMargin">最大允许边距 (像素):</label>
+                    <input type="number" id="maxMargin" value="32" min="0" max="512">
+                </div>
             </div>
+
+            <div id="infoPanel" style="display: none;">
+                <div class="info-grid" id="metadataArea"></div>
+            </div>
+
+            <div id="resultArea" style="display: none;">
+                <div class="output-header">
+                    <div>
+                        <span>📈 生成隧道 </span>
+                    </div>
+                </div>
+                <div class="array-preview">
+                    <pre id="outputText">{ }</pre>
+                </div>
+            </div>
+
+            <div id="loadingMsg" style="display: none; text-align: center; padding: 20px;">
+                <div class="loading"></div> 正在解析 & 解压 LZMA 数据流...
+            </div>
+            <div id="errorMsg" class="error-msg" style="display: none;"></div>
         </div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const inputObjects = document.getElementById('inputObjects');
-            const outputObjects = document.getElementById('outputObjects');
-            const tunnelRadius = document.getElementById('tunnelRadius');
-            const objectInterval = document.getElementById('objectInterval');
-            const maxMargin = document.getElementById('maxMargin');
-            const generateBtn = document.getElementById('generateBtn');
-            const resetBtn = document.getElementById('resetBtn');
-            const exampleBtn = document.getElementById('exampleBtn');
-            const tunnelScreen = document.getElementById('tunnelScreen');
-            const statusMessage = document.getElementById('statusMessage');
-            
-            // 示例数据
-            const examples = [
-                {
-                    name: "示例1：单个中心物件",
-                    radius: 80,
-                    interval: 48,
-                    margin: 32,
-                    objects: "288,240,80,5,0,0:0:0:0:"
-                },
-                {
-                    name: "示例2：接近边缘的中心物件",
-                    radius: 80,
-                    interval: 48,
-                    margin: 32,
-                    objects: "312,112,100,5,0,0:0:0:0:"
-                },
-                {
-                    name: "示例3：多个中心物件",
-                    radius: 60,
-                    interval: 40,
-                    margin: 20,
-                    objects: `256,192,200,1,0,0:0:0:0:
-400,300,250,5,0,0:0:0:0:
-100,100,300,1,0,0:0:0:0:`
+        // ---------- 二进制解析辅助 (小端) ----------
+        class BinaryReader {
+            constructor(buffer, offset = 0) {
+                this.view = new DataView(buffer);
+                this.offset = offset;
+            }
+            readByte() {
+                const val = this.view.getUint8(this.offset);
+                this.offset += 1;
+                return val;
+            }
+            readShort() {
+                const val = this.view.getInt16(this.offset, true);
+                this.offset += 2;
+                return val;
+            }
+            readUShort() {
+                const val = this.view.getUint16(this.offset, true);
+                this.offset += 2;
+                return val;
+            }
+            readInt() {
+                const val = this.view.getInt32(this.offset, true);
+                this.offset += 4;
+                return val;
+            }
+            readUInt() {
+                const val = this.view.getUint32(this.offset, true);
+                this.offset += 4;
+                return val;
+            }
+            readLong() {
+                // 返回 BigInt (保持精度，不影响偏移)
+                const val = this.view.getBigInt64(this.offset, true);
+                this.offset += 8;
+                return val;
+            }
+            readDouble() {
+                const val = this.view.getFloat64(this.offset, true);
+                this.offset += 8;
+                return val;
+            }
+            readULEB128() {
+                let result = 0;
+                let shift = 0;
+                while (true) {
+                    const byte = this.readByte();
+                    result |= (byte & 0x7F) << shift;
+                    shift += 7;
+                    if ((byte & 0x80) === 0) break;
+                    if (shift > 35) throw new Error("ULEB128 超出合理范围");
                 }
-            ];
-            
-            // 加载示例
-            exampleBtn.addEventListener('click', function() {
-                const exampleList = examples.map((ex, i) => 
-                    `<div class="example-item" data-index="${i}">
-                        <strong>${ex.name}</strong><br>
-                        半径: ${ex.radius}, 间隔: ${ex.interval}, 边距: ${ex.margin}
-                    </div>`
-                ).join('');
-                
-                // 创建示例选择对话框
-                const dialog = document.createElement('div');
-                dialog.style.cssText = `
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background-color: rgba(0,0,0,0.8);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    z-index: 1000;
-                `;
-                
-                dialog.innerHTML = `
-                    <div style="background-color: #16213e; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; max-height: 80%; overflow-y: auto;">
-                        <h2 style="color: #00adb5; margin-top: 0;">选择示例</h2>
-                        <div id="exampleList">${exampleList}</div>
-                        <button id="closeDialog" style="margin-top: 20px; padding: 10px 20px; background-color: #3a506b; color: white; border: none; border-radius: 4px; cursor: pointer;">取消</button>
-                    </div>
-                `;
-                
-                document.body.appendChild(dialog);
-                
-                // 为每个示例项添加点击事件
-                document.querySelectorAll('.example-item').forEach(item => {
-                    item.addEventListener('click', function() {
-                        const index = parseInt(this.getAttribute('data-index'));
-                        const ex = examples[index];
-                        
-                        inputObjects.value = ex.objects;
-                        tunnelRadius.value = ex.radius;
-                        objectInterval.value = ex.interval;
-                        maxMargin.value = ex.margin;
-                        
-                        document.body.removeChild(dialog);
-                        generateTunnelObjects();
-                    });
+                return result;
+            }
+            readString() {
+                const marker = this.readByte();
+                if (marker === 0x00) return "";
+                if (marker === 0x0b) {
+                    const len = this.readULEB128();
+                    if (len === 0) return "";
+                    const bytes = new Uint8Array(this.view.buffer, this.offset, len);
+                    const str = new TextDecoder("utf-8").decode(bytes);
+                    this.offset += len;
+                    return str;
+                }
+                throw new Error(`无效字符串标记: 0x${marker.toString(16)}`);
+            }
+            readBytes(length) {
+                const bytes = new Uint8Array(this.view.buffer, this.offset, length);
+                this.offset += length;
+                return bytes;
+            }
+            getRemaining() {
+                return this.view.byteLength - this.offset;
+            }
+        }
+
+        // ---------- 解析 osr 主函数 ----------
+        async function parseOsr(arrayBuffer) {
+            const reader = new BinaryReader(arrayBuffer);
+
+            // 基础头部
+            const gameMode = reader.readByte();          // 0=std,1=taiko,2=catch,3=mania
+            const gameVersion = reader.readInt();        // 创建回放的客户端版本
+            const beatmapMd5 = reader.readString();
+            const playerName = reader.readString();
+            const replayMd5 = reader.readString();
+
+            // 计数判定 (short)
+            const count300 = reader.readShort();
+            const count100 = reader.readShort();
+            const count50 = reader.readShort();
+            const countGeki = reader.readShort();   // 激 / 彩300
+            const countKatu = reader.readShort();   // 喝 / 200
+            const countMiss = reader.readShort();
+
+            const totalScore = reader.readInt();
+            const maxCombo = reader.readShort();
+            const perfectFullCombo = reader.readByte(); // 1 = 全连无miss无断滑条
+            const mods = reader.readInt();               // 模组位掩码
+
+            // 生命值图像字符串 (格式 u:v,u:v ...)
+            const lifeBarGraph = reader.readString();
+
+            // 时间戳 (Windows ticks, 从0001-01-01开始)
+            const timestampTicks = reader.readLong();     // BigInt
+
+            // 压缩回放数据长度 (int)
+            const compressedDataLen = reader.readInt();
+            if (compressedDataLen < 0 || compressedDataLen > reader.getRemaining()) {
+                throw new Error("压缩数据长度异常");
+            }
+            const compressedData = reader.readBytes(compressedDataLen);
+
+            // 在线成绩ID (long)
+            const onlineScoreId = reader.readLong();
+
+            // 如果开启 TargetPractice 模组 (0x800000 = 8388608)，则附加一个double (精准度总和)
+            let targetPracticeExtra = null;
+            const targetModBit = 1 << 23; // 8388608
+            if ((mods & targetModBit) !== 0 && reader.getRemaining() >= 8) {
+                targetPracticeExtra = reader.readDouble();
+            }
+
+            // ========== 解压 LZMA 数据 ==========
+            const lzmaDecompress = (data) => {
+                return new Promise((resolve, reject) => {
+                    // LZMA-JS 库提供全局 LZMA 对象，调用 .decompress 方法
+                    if (typeof LZMA === "undefined") {
+                        reject(new Error("LZMA库未加载完成，请刷新页面重试"));
+                        return;
+                    }
+                    // LZMA.decompress(input, callback, on_progress)  input为Uint8Array
+                    try {
+                        LZMA.decompress(data, (result, error) => {
+                            if (error) {
+                                reject(new Error("LZMA解压失败: " + error));
+                            } else {
+                                // result 是 Uint8Array (解压后的二进制)
+                                resolve(result);
+                            }
+                        });
+                    } catch (e) {
+                        reject(e);
+                    }
                 });
-                
-                // 关闭对话框
-                document.getElementById('closeDialog').addEventListener('click', function() {
-                    document.body.removeChild(dialog);
-                });
-            });
-            
-            // 重置功能
-            resetBtn.addEventListener('click', function() {
-                inputObjects.value = '';
-                outputObjects.value = '';
-                tunnelScreen.innerHTML = '<div class="center-line"></div>';
-                clearStatus();
-            });
-            
-            // 生成隧道物件
-            generateBtn.addEventListener('click', generateTunnelObjects);
-            
-            // 当参数变化时重新生成
-            [tunnelRadius, objectInterval, maxMargin].forEach(input => {
-                input.addEventListener('change', generateTunnelObjects);
-            });
-            
-            // 解析osu物件行
-            function parseObjectLine(line) {
+            };
+
+            let decompressedBytes;
+            try {
+                decompressedBytes = await lzmaDecompress(compressedData);
+            } catch (err) {
+                throw new Error(`LZMA解压异常: ${err.message}`);
+            }
+
+            // 解压后文本 (UTF-8)
+            let replayText = decompressedBytes;
+
+
+            // 解析动作序列: 每行格式 w|x|y|z  (w为距上一动作的毫秒数, x,y坐标, z按键)
+            const lines = replayText.split(/,/);
+            const frames = [];
+            let currentTime = 0;
+
+            for (let line of lines) {
                 line = line.trim();
-                if (!line) return null;
-                
-                const parts = line.split(',');
-                if (parts.length < 5) return null;
-                
-                return {
-                    x: parseInt(parts[0]),
-                    y: parseInt(parts[1]),
-                    time: parseInt(parts[2]),
-                    type: parts[3],
-                    hitSound: parts[4],
-                    rest: parts.slice(5).join(','),
-                    original: line
-                };
-            }
-            
-            // 生成物件行字符串
-            function formatObject(obj) {
-                return `${obj.x},${obj.y},${obj.time},${obj.type},${obj.hitSound}${obj.rest ? ',' + obj.rest : ''}`;
-            }
-            
-            // 生成隧道物件
-            function generateTunnelObjects() {
-                const inputText = inputObjects.value.trim();
-                if (!inputText) {
-                    showStatus('请输入至少一个物件', 'error');
-                    return;
-                }
-                
-                const radius = parseInt(tunnelRadius.value);
-                const interval = parseInt(objectInterval.value);
-                const margin = parseInt(maxMargin.value);
-                
-                if (isNaN(radius) || radius <= 0 || radius > 512) {
-                    showStatus('隧道半径必须是1-512之间的整数', 'error');
-                    return;
-                }
-                
-                if (isNaN(interval) || interval <= 0 || interval > 200) {
-                    showStatus('物件间隔必须是1-200之间的整数', 'error');
-                    return;
-                }
-                
-                if (isNaN(margin) || margin < 0 || margin > 512) {
-                    showStatus('最大允许边距必须是0-512之间的整数', 'error');
-                    return;
-                }
-                
-                const inputLines = inputText.split('\n');
-                let outputLines = [];
-                let allObjects = [];
-                
-                for (let line of inputLines) {
-                    const obj = parseObjectLine(line);
-                    if (!obj) continue;
-                    
-                    // 生成左右两侧的物件
-                    const leftObjects = [];
-                    const rightObjects = [];
-                    
-                    // 左侧物件（从中心-半径开始，每次减间隔）
-                    for (let x = obj.x - radius; x >= 0; x -= interval) {
-                        if (x !== obj.x) { // 排除中心点
-                            leftObjects.push({
-                                ...obj,
-                                x: x
-                            });
-                        }
-                    }
-                    
-                    // 右侧物件（从中心+半径开始，每次加间隔）
-                    for (let x = obj.x + radius; x <= 512; x += interval) {
-                        if (x !== obj.x) { // 排除中心点
-                            rightObjects.push({
-                                ...obj,
-                                x: x
-                            });
-                        }
-                    }
-                    
-                    // 检查边缘空隙，如果需要则添加边缘物件
-                    // 左侧边缘
-                    if (leftObjects.length > 0) {
-                        const leftMostX = Math.min(...leftObjects.map(o => o.x));
-                        if (leftMostX > margin) {
-                            leftObjects.push({
-                                ...obj,
-                                x: 0
-                            });
-                        }
-                    }
-                    
-                    // 右侧边缘
-                    if (rightObjects.length > 0) {
-                        const rightMostX = Math.max(...rightObjects.map(o => o.x));
-                        if (512 - rightMostX > margin) {
-                            rightObjects.push({
-                                ...obj,
-                                x: 512
-                            });
-                        }
-                    }
-                    
-                    // 左侧物件按x从小到大排序，右侧物件按x从小到大排序
-                    leftObjects.sort((a, b) => a.x - b.x);
-                    rightObjects.sort((a, b) => a.x - b.x);
-                    
-                    // 添加到输出
-                    leftObjects.forEach(o => {
-                        outputLines.push(formatObject(o));
-                        allObjects.push({...o, isCenter: false});
-                    });
-                    
-                    rightObjects.forEach(o => {
-                        outputLines.push(formatObject(o));
-                        allObjects.push({...o, isCenter: false});
-                    });
-                    
-                    // 添加中心点（仅用于可视化）
-                    allObjects.push({...obj, isCenter: true});
-                }
-                
-                if (outputLines.length === 0) {
-                    showStatus('没有生成任何有效物件', 'error');
-                    outputObjects.value = '';
-                } else {
-                    outputObjects.value = outputLines.join('\n');
-                    showStatus(`成功生成 ${outputLines.length} 个隧道物件`, 'success');
-                }
-                
-                // 更新可视化
-                updateVisualization(allObjects);
-            }
-            
-            // 更新隧道可视化
-            function updateVisualization(objects) {
-                tunnelScreen.innerHTML = '<div class="center-line"></div>';
-                
-                // 计算缩放比例，使512x384适应可视化区域
-                const screenWidth = tunnelScreen.clientWidth;
-                const screenHeight = tunnelScreen.clientHeight;
-                const scaleX = screenWidth / 512;
-                const scaleY = screenHeight / 384;
-                
-                objects.forEach(obj => {
-                    const element = document.createElement('div');
-                    
-                    // 计算可视化位置
-                    const x = obj.x * scaleX;
-                    const y = obj.y * scaleY;
-                    
-                    element.style.left = `${x}px`;
-                    element.style.top = `${y}px`;
-                    
-                    if (obj.isCenter) {
-                        element.className = 'tunnel-center';
-                        element.title = `中心点 (${obj.x}, ${obj.y})`;
-                    } else {
-                        element.className = 'tunnel-point';
-                        element.title = `隧道点 (${obj.x}, ${obj.y})`;
-                    }
-                    
-                    tunnelScreen.appendChild(element);
+                if (line === "") continue;
+                // 有些行可能是随机种子帧: "-12345|0|0|seed" 格式也符合四个字段，照常解析
+                const parts = line.split('|');
+                if (parts.length < 4) continue;
+                const wRaw = parts[0];
+                const xRaw = parts[1];
+                // const yRaw = parts[2]; 不需要但可忽略
+                // const zRaw = parts[3];
+                // 解析数值
+                let deltaTime = parseInt(wRaw, 10);
+                if (isNaN(deltaTime)) continue;
+                let xCoord = parseFloat(xRaw);
+                if (isNaN(xCoord)) continue;
+                // 累计绝对时间
+                currentTime += deltaTime;
+                frames.push({
+                    t: currentTime,
+                    x: xCoord
                 });
             }
-            
-            // 显示状态消息
-            function showStatus(message, type) {
-                statusMessage.textContent = message;
-                statusMessage.className = `status ${type}`;
-                
-                // 3秒后自动清除消息
-                setTimeout(clearStatus, 3000);
+
+            if (frames.length === 0) {
+                throw new Error("未从回放数据中解析到任何有效动作帧");
             }
-            
-            // 清除状态消息
-            function clearStatus() {
-                statusMessage.textContent = '';
-                statusMessage.className = 'status';
+
+            // 返回元数据 + 坐标数组
+            return {
+                meta: {
+                    gameMode,
+                    gameVersion,
+                    beatmapMd5,
+                    playerName,
+                    replayMd5,
+                    count300, count100, count50, countGeki, countKatu, countMiss,
+                    totalScore,
+                    maxCombo,
+                    perfectFC: perfectFullCombo === 1,
+                    mods: mods,
+                    lifeBarGraph: lifeBarGraph.substring(0, 80) + (lifeBarGraph.length > 80 ? "…" : ""),
+                    timestampTicks: timestampTicks.toString(),
+                    onlineScoreId: onlineScoreId.toString(),
+                    targetPracticeExtra: targetPracticeExtra !== null ? targetPracticeExtra : null
+                },
+                frames: frames,
+                totalFrames: frames.length,
+                lastTimestamp: frames.length ? frames[frames.length - 1].t : 0
+            };
+        }
+
+        // ---------- UI 交互 ----------
+        const fileInput = document.getElementById("fileInput");
+        const selectBtn = document.getElementById("selectFileBtn");
+        const dropZone = document.getElementById("dropZone");
+        const infoPanel = document.getElementById("infoPanel");
+        const metadataArea = document.getElementById("metadataArea");
+        const resultArea = document.getElementById("resultArea");
+        const outputTextPre = document.getElementById("outputText");
+        const frameCountSpan = document.getElementById("frameCount");
+        const loadingDiv = document.getElementById("loadingMsg");
+        const errorDiv = document.getElementById("errorMsg");
+
+        let currentFrames = [];  // 存储当前解析出的帧数组 {t, x}
+        let currentNotes = [];  // 存储对帧数组 {t, x} 对应的note数组
+        let fillNotes = [];  // 存储取反后的note数组
+
+        function hideError() {
+            errorDiv.style.display = "none";
+            errorDiv.innerText = "";
+        }
+
+        function showError(msg) {
+            errorDiv.innerText = msg;
+            errorDiv.style.display = "block";
+            resultArea.style.display = "none";
+            infoPanel.style.display = "none";
+        }
+
+        function setLoading(loading) {
+            if (loading) {
+                loadingDiv.style.display = "flex";
+                resultArea.style.display = "none";
+                infoPanel.style.display = "none";
+                hideError();
+            } else {
+                loadingDiv.style.display = "none";
             }
-            
-            // 初始生成
-            generateTunnelObjects();
+        }
+
+        function renderMetadata(meta) {
+            const modeMap = ["osu!standard", "osu!taiko", "osu!catch", "osu!mania"];
+            const modeStr = modeMap[meta.gameMode] ?? `未知(${meta.gameMode})`;
+            const modsHex = "0x" + meta.mods.toString(16).toUpperCase();
+            const perfectFlag = meta.perfectFC ? "✅ 全连" : "❌ 非全连";
+            const extraTarget = meta.targetPracticeExtra ? `目标练习精度总和: ${meta.targetPracticeExtra.toFixed(4)}` : "无";
+
+            metadataArea.innerHTML = `
+            <div class="info-item"><div class="info-label">玩家</div><div class="info-value">${escapeHtml(meta.playerName) || "?"}</div></div>
+            <div class="info-item"><div class="info-label">谱面MD5</div><div class="info-value" style="font-size:0.75rem;">${escapeHtml(meta.beatmapMd5) || "—"}</div></div>
+            <div class="info-item"><div class="info-label">游戏模式</div><div class="info-value">${modeStr}</div></div>
+            <div class="info-item"><div class="info-label">模组(Mods)</div><div class="info-value">${modsHex}</div></div>
+            <div class="info-item"><div class="info-label">得分/最大连击</div><div class="info-value">${meta.totalScore.toLocaleString()} / ${meta.maxCombo}x</div></div>
+            <div class="info-item"><div class="info-label">判定</div><div class="info-value">300:${meta.count300} 100:${meta.count100} 50:${meta.count50}<br>激:${meta.countGeki} 喝:${meta.countKatu} Miss:${meta.countMiss}</div></div>
+            <div class="info-item"><div class="info-label">FC状态</div><div class="info-value">${perfectFlag}</div></div>
+            <div class="info-item"><div class="info-label">额外信息</div><div class="info-value">${extraTarget}</div></div>
+        `;
+            infoPanel.style.display = "block";
+        }
+
+        function renderGeneratedNotes(lines) {
+            if (!lines || lines.length === 0) {
+                return;
+            }
+            outputTextPre.innerText = lines.join("\n");
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str.replace(/[&<>]/g, function (m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        async function handleFile(file) {
+            if (!file || !file.name.toLowerCase().endsWith(".osr")) {
+                showError("请选择一个有效的 .osr 文件");
+                return;
+            }
+            setLoading(true);
+            hideError();
+            infoPanel.style.display = "none";
+            resultArea.style.display = "none";
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await parseOsr(arrayBuffer);
+                // 存储帧数据供导出
+                currentFrames = result.frames;
+                // 原始note
+                let y = 0;
+                currentNotes = currentFrames.map(f => {
+                    y = y > 384 ? y - 384 : y + 8;
+                    let note = {
+                        x: f.x,
+                        y: y,
+                        time: f.t,
+                        type: "1",
+                        hitSound: "0",
+                        rest: "0:0:0:0:",
+                    };
+                    return note;
+                });
+                // 取反note
+                let outputLines = [];
+                const radius = 80; // 隧道半径
+                const interval = 48; // 物件间隔
+                const margin = 32; // 边缘空隙阈值
+                const currentMode = "border"; // "fill" 或 "border"
+                for (let obj of currentNotes) {
+                    let generatedObjects = [];
+
+                    if (currentMode === 'fill') {
+                        // 填充模式
+                        generatedObjects = generateFillObjects(obj, radius, interval, margin, false);
+                    } else {
+                        // 边框模式
+                        generatedObjects = generateBorderObjects(obj, radius, interval, margin);
+                    }
+                    // 删除t<=1的物件
+                    generatedObjects = generatedObjects.filter(o => o.time > 1);
+                    // 将生成的物件添加到输出
+                    generatedObjects.forEach(o => {
+                        outputLines.push(formatObject(o));
+                    });
+                }
+
+                // 显示元数据
+                renderMetadata(result.meta);
+                // 显示生成的Note
+                renderGeneratedNotes(outputLines);
+                resultArea.style.display = "block";
+                setLoading(false);
+            } catch (err) {
+                console.error(err);
+                setLoading(false);
+                showError(`解析失败: ${err.message || err.toString()}`);
+                currentFrames = [];
+                resultArea.style.display = "none";
+                infoPanel.style.display = "none";
+            }
+        }
+
+        // 生成物件行字符串
+        function formatObject(obj) {
+            obj.x = Math.round(obj.x);
+            return `${obj.x},${obj.y},${obj.time},${obj.type},${obj.hitSound}${obj.rest ? ',' + obj.rest : ''}`;
+        }
+
+        // 生成填充模式的隧道物件（原有的逻辑）
+        function generateFillObjects(obj, radius, interval, margin, isEdge) {
+            const leftObjects = [];
+            const rightObjects = [];
+
+            // 左侧物件（从中心-半径开始，每次减间隔）
+            for (let x = obj.x - radius; x >= 0; x -= interval) {
+                if (x !== obj.x) { // 排除中心点
+                    leftObjects.push({
+                        ...obj,
+                        x: x
+                    });
+                }
+            }
+
+            // 右侧物件（从中心+半径开始，每次加间隔）
+            for (let x = obj.x + radius; x <= 512; x += interval) {
+                if (x !== obj.x) { // 排除中心点
+                    rightObjects.push({
+                        ...obj,
+                        x: x
+                    });
+                }
+            }
+
+            // 检查边缘空隙，如果需要则添加边缘物件
+            // 左侧边缘
+            if (leftObjects.length > 0) {
+                const leftMostX = Math.min(...leftObjects.map(o => o.x));
+                if (leftMostX > margin || isEdge) {
+                    // 在边框模式下，总是添加边缘物件
+                    leftObjects.push({
+                        ...obj,
+                        x: 0,
+                        isEdge: true
+                    });
+                }
+            } else if (isEdge) {
+                // 如果没有左侧物件，但在边框模式下，仍然添加边缘物件
+                leftObjects.push({
+                    ...obj,
+                    x: 0,
+                    isEdge: true
+                });
+            }
+
+            // 右侧边缘
+            if (rightObjects.length > 0) {
+                const rightMostX = Math.max(...rightObjects.map(o => o.x));
+                if (512 - rightMostX > margin || isEdge) {
+                    // 在边框模式下，总是添加边缘物件
+                    rightObjects.push({
+                        ...obj,
+                        x: 512,
+                        isEdge: true
+                    });
+                }
+            } else if (isEdge) {
+                // 如果没有右侧物件，但在边框模式下，仍然添加边缘物件
+                rightObjects.push({
+                    ...obj,
+                    x: 512,
+                    isEdge: true
+                });
+            }
+
+            // 左侧物件按x从小到大排序，右侧物件按x从小到大排序
+            leftObjects.sort((a, b) => a.x - b.x);
+            rightObjects.sort((a, b) => a.x - b.x);
+
+            return [...leftObjects, ...rightObjects];
+        }
+
+        // 生成边框模式的隧道物件
+        function generateBorderObjects(obj, radius, interval, margin) {
+            const objects = [];
+
+            // 只生成两侧边缘物件
+            // 左侧边缘物件
+            const leftX = obj.x - radius;
+            if (leftX >= 0) {
+                objects.push({
+                    ...obj,
+                    x: leftX
+                });
+            }
+
+            // 右侧边缘物件
+            const rightX = obj.x + radius;
+            if (rightX <= 512) {
+                objects.push({
+                    ...obj,
+                    x: rightX
+                });
+            }
+
+            // 添加x=0和x=512的边缘物件（如果它们不在已生成的物件中）
+            // 检查是否需要添加x=0
+            if (objects.findIndex(o => o.x === 0) === -1) {
+                objects.push({
+                    ...obj,
+                    x: 0,
+                    isEdge: true
+                });
+            }
+
+            // 检查是否需要添加x=512
+            if (objects.findIndex(o => o.x === 512) === -1) {
+                objects.push({
+                    ...obj,
+                    x: 512,
+                    isEdge: true
+                });
+            }
+
+            return objects;
+        }
+
+        // 事件绑定
+        fileInput.addEventListener("change", (e) => {
+            if (e.target.files && e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
         });
+
+        // 拖拽上传
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = "#b77cff";
+            dropZone.style.background = "#1b2335";
+        });
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.style.borderColor = "#3e4a6b";
+            dropZone.style.background = "#101624";
+        });
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = "#3e4a6b";
+            dropZone.style.background = "#101624";
+            const files = e.dataTransfer.files;
+            if (files && files.length) {
+                const file = files[0];
+                if (file.name.toLowerCase().endsWith(".osr")) {
+                    handleFile(file);
+                } else {
+                    showError("拖拽的文件不是 .osr 格式");
+                }
+            }
+        });
+        dropZone.addEventListener("click", () => fileInput.click());
+
+        // 预检 LZMA 库加载
+        if (typeof LZMA === "undefined") {
+            console.warn("等待LZMA库加载...");
+            const waitInterval = setInterval(() => {
+                if (typeof LZMA !== "undefined") {
+                    clearInterval(waitInterval);
+                    console.log("LZMA库就绪");
+                }
+            }, 200);
+            setTimeout(() => {
+                if (typeof LZMA === "undefined") {
+                    showError("LZMA解压库加载失败，请检查网络后刷新页面重试");
+                }
+            }, 5000);
+        }
     </script>
 </body>
+
 </html>

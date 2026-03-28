@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSU! 谱面平铺工具</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #1a1a2e;
+            color: #e6e6e6;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #4a4a6d;
+        }
+        
+        h1 {
+            color: #ff66ab;
+            margin: 0 0 10px 0;
+            font-size: 2.5rem;
+            text-shadow: 0 0 5px rgba(255, 102, 171, 0.3);
+        }
+        
+        .subtitle {
+            color: #b3b3cc;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .panel {
+            background-color: #2a2a3e;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .panel-title {
+            color: #66ccff;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .panel-title i {
+            margin-right: 10px;
+            font-size: 1.3rem;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #99ccff;
+            font-weight: 600;
+        }
+        
+        .help-text {
+            font-size: 0.9rem;
+            color: #9999cc;
+            margin-top: 5px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 300px;
+            background-color: #1e1e2e;
+            color: #e6e6e6;
+            border: 1px solid #4a4a6d;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #66ccff;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: #1e1e2e;
+            color: #e6e6e6;
+            border: 1px solid #4a4a6d;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #66ccff;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #ff66ab;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #ff4d9e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(255, 102, 171, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: #4a4a6d;
+            color: #e6e6e6;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a5a7d;
+            transform: translateY(-2px);
+        }
+        
+        .output-container {
+            position: relative;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 8px 15px;
+            background-color: #66ccff;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .copy-btn:hover {
+            background-color: #33bbff;
+        }
+        
+        .stats {
+            background-color: #3a3a4e;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #ffcc66;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #b3b3cc;
+        }
+        
+        .example {
+            background-color: #3a3a4e;
+            border-left: 4px solid #66ccff;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .example-title {
+            color: #66ccff;
+            margin-top: 0;
+            font-weight: 600;
+        }
+        
+        .example-code {
+            font-family: 'Courier New', monospace;
+            background-color: #2a2a3e;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        
+        .footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #4a4a6d;
+            color: #9999cc;
+            font-size: 0.9rem;
+        }
+        
+        .note {
+            color: #ffcc66;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>OSU! 谱面平铺工具</h1>
+            <p class="subtitle">输入原始物件，设置x轴间隔，自动生成平铺后的物件代码。支持同一时刻多个物件的观赏谱面制作。</p>
+        </div>
+        
+        <div class="panel">
+            <h2 class="panel-title">📥 输入原始物件</h2>
+            <div class="input-group">
+                <label for="inputObjects">原始物件（每行一个）:</label>
+                <textarea id="inputObjects" placeholder="300,240,80,5,0,0:0:0:0:
+100,192,120,1,0,0:0:0:0:
+256,300,200,1,0,0:0:0:0:"></textarea>
+                <div class="help-text">每行格式：x,y,时间(ms),物件类型,打击音效,...</div>
+            </div>
+            
+            <div class="input-group">
+                <label for="spacing">X轴间隔（像素）:</label>
+                <input type="number" id="spacing" value="80" min="1" max="512">
+                <div class="help-text">平铺时物件之间的水平间隔，取值范围：1-512</div>
+            </div>
+            
+            <div class="example">
+                <h4 class="example-title">示例</h4>
+                <p>原始物件：<span class="example-code">300,240,80,5,0,0:0:0:0:</span></p>
+                <p>间隔：80 像素</p>
+                <p>输出：6个物件（x坐标：60, 140, 220, 300, 380, 460）</p>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-secondary" id="clearBtn">清空</button>
+                <button class="btn-primary" id="generateBtn">生成平铺物件</button>
+            </div>
+        </div>
+        
+        <div class="panel output-container">
+            <h2 class="panel-title">📤 输出结果</h2>
+            <div class="input-group">
+                <label for="outputObjects">平铺后的物件:</label>
+                <textarea id="outputObjects" readonly></textarea>
+                <button class="copy-btn" id="copyBtn">复制到剪贴板</button>
+            </div>
+            
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="inputCount">0</div>
+                    <div class="stat-label">输入物件数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="outputCount">0</div>
+                    <div class="stat-label">输出物件数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="generatedCount">0</div>
+                    <div class="stat-label">生成次数</div>
+                </div>
+            </div>
+            
+            <div class="note">
+                <p>注意：平铺后的物件x坐标将被限制在[0, 512]范围内，超出此范围的物件将被自动过滤。</p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>OSU! 谱面平铺工具 &copy; 2023 | 设计用于制作观赏谱面，支持同一时刻多个物件平铺</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM元素
+        const inputObjectsEl = document.getElementById('inputObjects');
+        const spacingEl = document.getElementById('spacing');
+        const outputObjectsEl = document.getElementById('outputObjects');
+        const generateBtn = document.getElementById('generateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const inputCountEl = document.getElementById('inputCount');
+        const outputCountEl = document.getElementById('outputCount');
+        const generatedCountEl = document.getElementById('generatedCount');
+        
+        // 初始化统计数据
+        let generatedCount = 0;
+        
+        // 示例数据
+        const exampleObjects = `300,240,80,5,0,0:0:0:0:
+100,192,120,1,0,0:0:0:0:
+256,300,200,1,0,0:0:0:0:`;
+        
+        // 设置示例数据
+        inputObjectsEl.value = exampleObjects;
+        updateInputCount();
+        
+        // 生成平铺物件
+        generateBtn.addEventListener('click', generateTiledObjects);
+        
+        // 清空输入
+        clearBtn.addEventListener('click', () => {
+            inputObjectsEl.value = '';
+            outputObjectsEl.value = '';
+            updateInputCount();
+            outputCountEl.textContent = '0';
+        });
+        
+        // 复制到剪贴板
+        copyBtn.addEventListener('click', () => {
+            if (outputObjectsEl.value.trim() === '') {
+                alert('输出内容为空，无法复制！');
+                return;
+            }
+            
+            outputObjectsEl.select();
+            document.execCommand('copy');
+            
+            // 临时改变按钮文本
+            const originalText = copyBtn.textContent;
+            copyBtn.textContent = '已复制！';
+            setTimeout(() => {
+                copyBtn.textContent = originalText;
+            }, 2000);
+        });
+        
+        // 输入变化时更新计数
+        inputObjectsEl.addEventListener('input', updateInputCount);
+        
+        // 生成平铺物件函数
+        function generateTiledObjects() {
+            const inputText = inputObjectsEl.value.trim();
+            if (!inputText) {
+                alert('请输入原始物件数据！');
+                return;
+            }
+            
+            const spacing = parseInt(spacingEl.value);
+            if (isNaN(spacing) || spacing < 1 || spacing > 512) {
+                alert('请输入有效的X轴间隔（1-512）！');
+                return;
+            }
+            
+            // 分割输入行
+            const lines = inputText.split('\n').filter(line => line.trim() !== '');
+            let outputLines = [];
+            
+            // 处理每一行
+            lines.forEach(line => {
+                const trimmedLine = line.trim();
+                if (!trimmedLine) return;
+                
+                // 解析物件数据
+                const parts = trimmedLine.split(',');
+                if (parts.length < 5) {
+                    // 如果不是有效格式，直接添加到输出
+                    outputLines.push(trimmedLine);
+                    return;
+                }
+                
+                const x = parseInt(parts[0]);
+                const y = parseInt(parts[1]);
+                
+                // 如果x不是有效数字，直接添加原始行
+                if (isNaN(x) || isNaN(y)) {
+                    outputLines.push(trimmedLine);
+                    return;
+                }
+                
+                // 计算左右平铺的数量
+                const leftCount = Math.floor(x / spacing);
+                const rightCount = Math.floor((512 - x) / spacing);
+                
+                // 生成平铺物件
+                for (let i = leftCount; i > 0; i--) {
+                    const newX = x - i * spacing;
+                    if (newX >= 0) {
+                        const newLine = `${newX},${parts.slice(1).join(',')}`;
+                        outputLines.push(newLine);
+                    }
+                }
+                
+                // 添加原始物件
+                outputLines.push(trimmedLine);
+                
+                // 生成右侧平铺物件
+                for (let i = 1; i <= rightCount; i++) {
+                    const newX = x + i * spacing;
+                    if (newX <= 512) {
+                        const newLine = `${newX},${parts.slice(1).join(',')}`;
+                        outputLines.push(newLine);
+                    }
+                }
+            });
+            
+            // 更新输出
+            outputObjectsEl.value = outputLines.join('\n');
+            
+            // 更新统计数据
+            updateOutputCount();
+            generatedCount++;
+            generatedCountEl.textContent = generatedCount;
+        }
+        
+        // 更新输入物件计数
+        function updateInputCount() {
+            const lines = inputObjectsEl.value.split('\n').filter(line => line.trim() !== '');
+            inputCountEl.textContent = lines.length;
+        }
+        
+        // 更新输出物件计数
+        function updateOutputCount() {
+            const lines = outputObjectsEl.value.split('\n').filter(line => line.trim() !== '');
+            outputCountEl.textContent = lines.length;
+        }
+        
+        // 页面加载后自动生成一次示例
+        window.addEventListener('load', generateTiledObjects);
+    </script>
+</body>
+</html>

@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Osu!隧道取反谱面生成器 - 支持填充和边框模式</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: #16213e;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background-color: #0f3460;
+            padding: 20px 30px;
+            text-align: center;
+            border-bottom: 2px solid #00adb5;
+        }
+        
+        h1 {
+            margin: 0;
+            color: #00adb5;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #8a8a8a;
+            margin-top: 5px;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .input-section, .output-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+        }
+        
+        .input-section {
+            border-right: 1px solid #2d4059;
+        }
+        
+        .control-panel {
+            background-color: #2d4059;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        h2 {
+            color: #00adb5;
+            margin-top: 0;
+            border-bottom: 1px solid #3a506b;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            font-size: 16px;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            font-size: 16px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 12px;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            font-family: monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        #generateBtn {
+            background-color: #00adb5;
+            color: white;
+        }
+        
+        #generateBtn:hover {
+            background-color: #00969d;
+            transform: translateY(-2px);
+        }
+        
+        #resetBtn {
+            background-color: #3a506b;
+            color: white;
+        }
+        
+        #resetBtn:hover {
+            background-color: #2d4059;
+            transform: translateY(-2px);
+        }
+        
+        #exampleBtn {
+            background-color: #6a5acd;
+            color: white;
+        }
+        
+        #exampleBtn:hover {
+            background-color: #5a4abc;
+            transform: translateY(-2px);
+        }
+        
+        .output-section textarea {
+            height: 350px;
+            background-color: #1a1a2e;
+        }
+        
+        .info-box {
+            background-color: #2d4059;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .info-box h3 {
+            margin-top: 0;
+            color: #00adb5;
+        }
+        
+        .visualization {
+            background-color: #1a1a2e;
+            border: 1px solid #3a506b;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .screen {
+            width: 100%;
+            height: 150px;
+            background-color: #0d1117;
+            border: 2px solid #3a506b;
+            border-radius: 4px;
+            position: relative;
+            margin-top: 10px;
+        }
+        
+        .center-line {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1px;
+            height: 100%;
+            background-color: #3a506b;
+        }
+        
+        .tunnel-center {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #00adb5;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .tunnel-point {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background-color: #ff5722;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .edge-point {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background-color: #4caf50;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .legend-center {
+            background-color: #00adb5;
+        }
+        
+        .legend-point {
+            background-color: #ff5722;
+        }
+        
+        .legend-edge {
+            background-color: #4caf50;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .success {
+            background-color: rgba(0, 173, 181, 0.2);
+            color: #00adb5;
+            border: 1px solid #00adb5;
+        }
+        
+        .error {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+            border: 1px solid #f44336;
+        }
+        
+        .mode-description {
+            background-color: #2d4059;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .mode-description h4 {
+            margin-top: 0;
+            color: #ff9800;
+        }
+        
+        @media (max-width: 768px) {
+            .input-section, .output-section {
+                flex: 100%;
+                border-right: none;
+                border-bottom: 1px solid #2d4059;
+            }
+        }
+        
+        .example-item {
+            margin-bottom: 10px;
+            padding: 8px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        
+        .example-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .time-info {
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+        
+        .mode-selection {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .mode-option {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #3a506b;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-option:hover {
+            background-color: rgba(58, 80, 107, 0.3);
+        }
+        
+        .mode-option.selected {
+            border-color: #00adb5;
+            background-color: rgba(0, 173, 181, 0.1);
+        }
+        
+        .mode-option h4 {
+            margin: 0 0 5px 0;
+            color: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Osu!隧道取反谱面生成器</h1>
+            <p class="subtitle">支持填充模式和边框模式</p>
+        </header>
+        
+        <div class="content">
+            <div class="input-section">
+                <div class="control-panel">
+                    <h2>隧道参数</h2>
+                    
+                    <div class="mode-selection">
+                        <div class="mode-option selected" id="modeFill">
+                            <h4>填充模式</h4>
+                            <div>生成完整的隧道填充</div>
+                        </div>
+                        <div class="mode-option" id="modeBorder">
+                            <h4>边框模式</h4>
+                            <div>只生成隧道边框</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tunnelRadius">隧道半径 (像素):</label>
+                        <input type="number" id="tunnelRadius" value="80" min="1" max="512">
+                    </div>
+                    <div class="form-group">
+                        <label for="objectInterval">物件间隔 (像素):</label>
+                        <input type="number" id="objectInterval" value="48" min="1" max="200">
+                    </div>
+                    <div class="form-group">
+                        <label for="maxMargin">最大允许边距 (像素):</label>
+                        <input type="number" id="maxMargin" value="32" min="0" max="512">
+                    </div>
+                </div>
+                
+                <h2>输入原始物件</h2>
+                <p>每行一个物件，格式：x,y,时间(毫秒),类型,打击音效,...</p>
+                <textarea id="inputObjects" placeholder="在此粘贴osu!谱面物件，每行一个...">
+288,240,80,5,0,0:0:0:0:
+312,112,100,5,0,0:0:0:0:
+256,192,120,5,0,0:0:0:0:
+200,300,140,5,0,0:0:0:0:
+150,100,160,5,0,0:0:0:0:
+400,200,180,5,0,0:0:0:0:
+                </textarea>
+                
+                <div class="mode-description" id="modeDescription">
+                    <h4>填充模式说明</h4>
+                    <p>所有物件都按照隧道半径和间隔进行完全填充，生成多个物件。</p>
+                </div>
+                
+                <div class="buttons">
+                    <button id="exampleBtn">加载示例</button>
+                    <button id="resetBtn">重置</button>
+                    <button id="generateBtn">生成隧道物件</button>
+                </div>
+                
+                <div class="visualization">
+                    <h3>隧道可视化</h3>
+                    <p>屏幕尺寸: 512×384 像素 | 模式: <span id="currentModeText">填充模式</span></p>
+                    <div class="screen" id="tunnelScreen">
+                        <div class="center-line"></div>
+                        <!-- 隧道点和中心点将通过JavaScript动态添加 -->
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color legend-center"></div>
+                            <span>隧道中心</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color legend-point"></div>
+                            <span>隧道点</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color legend-edge"></div>
+                            <span>边缘点</span>
+                        </div>
+                    </div>
+                    <div id="timeInfo" class="time-info"></div>
+                </div>
+                
+                <div class="info-box">
+                    <h3>使用说明</h3>
+                    <ul>
+                        <li>输入osu!谱面物件，每行一个物件</li>
+                        <li>选择填充模式或边框模式</li>
+                        <li>设置隧道半径、物件间隔和最大允许边距</li>
+                        <li>点击"生成隧道物件"进行转换</li>
+                        <li><strong>填充模式</strong>: 所有物件都生成完整的隧道填充</li>
+                        <li><strong>边框模式</strong>: 仅第一个和最后一个时刻的物件使用填充模式，中间时刻的物件只生成两侧边缘</li>
+                        <li>超出屏幕范围(0-512)的物件会被自动过滤</li>
+                        <li>如果边缘空隙大于最大允许边距，会在边缘(0或512)添加物件</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="output-section">
+                <h2>输出隧道物件</h2>
+                <p>转换结果：</p>
+                <textarea id="outputObjects" readonly placeholder="生成的隧道物件将显示在这里..."></textarea>
+                
+                <div class="info-box">
+                    <h3>边框模式规则</h3>
+                    <ol>
+                        <li>首先将所有输入物件按时间排序</li>
+                        <li><strong>第一个时刻</strong>和<strong>最后一个时刻</strong>的物件：使用填充模式生成完整的隧道</li>
+                        <li><strong>中间时刻</strong>的物件：只生成两侧边缘物件（x-R和x+R位置）</li>
+                        <li>所有时刻的物件都会额外添加x=0和x=512的边缘物件（如果它们不在已生成的物件中）</li>
+                        <li>所有生成的物件都保持原始物件的y坐标、时间和类型等属性</li>
+                        <li>原始物件（中心点）会被删除</li>
+                    </ol>
+                </div>
+                
+                <div id="statusMessage" class="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputObjects = document.getElementById('inputObjects');
+            const outputObjects = document.getElementById('outputObjects');
+            const tunnelRadius = document.getElementById('tunnelRadius');
+            const objectInterval = document.getElementById('objectInterval');
+            const maxMargin = document.getElementById('maxMargin');
+            const generateBtn = document.getElementById('generateBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const exampleBtn = document.getElementById('exampleBtn');
+            const tunnelScreen = document.getElementById('tunnelScreen');
+            const statusMessage = document.getElementById('statusMessage');
+            const modeDescription = document.getElementById('modeDescription');
+            const currentModeText = document.getElementById('currentModeText');
+            const timeInfo = document.getElementById('timeInfo');
+            
+            // 模式选择元素
+            const modeFill = document.getElementById('modeFill');
+            const modeBorder = document.getElementById('modeBorder');
+            
+            let currentMode = 'fill'; // 'fill' 或 'border'
+            
+            // 设置模式选择
+            modeFill.addEventListener('click', function() {
+                setMode('fill');
+            });
+            
+            modeBorder.addEventListener('click', function() {
+                setMode('border');
+            });
+            
+            function setMode(mode) {
+                currentMode = mode;
+                if (mode === 'fill') {
+                    modeFill.classList.add('selected');
+                    modeBorder.classList.remove('selected');
+                    modeDescription.innerHTML = `
+                        <h4>填充模式说明</h4>
+                        <p>所有物件都按照隧道半径和间隔进行完全填充，生成多个物件。</p>
+                    `;
+                    currentModeText.textContent = '填充模式';
+                } else {
+                    modeFill.classList.remove('selected');
+                    modeBorder.classList.add('selected');
+                    modeDescription.innerHTML = `
+                        <h4>边框模式说明</h4>
+                        <p>第一个和最后一个时刻的物件使用填充模式，中间时刻的物件只生成两侧边缘物件(x-R和x+R)，所有时刻都会添加x=0和x=512的边缘物件。</p>
+                    `;
+                    currentModeText.textContent = '边框模式';
+                }
+                generateTunnelObjects();
+            }
+            
+            // 示例数据
+            const examples = [
+                {
+                    name: "示例1：单个中心物件",
+                    mode: "fill",
+                    radius: 80,
+                    interval: 48,
+                    margin: 32,
+                    objects: "288,240,80,5,0,0:0:0:0:"
+                },
+                {
+                    name: "示例2：接近边缘的中心物件",
+                    mode: "fill",
+                    radius: 80,
+                    interval: 48,
+                    margin: 32,
+                    objects: "312,112,100,5,0,0:0:0:0:"
+                },
+                {
+                    name: "示例3：多个中心物件（填充模式）",
+                    mode: "fill",
+                    radius: 60,
+                    interval: 40,
+                    margin: 20,
+                    objects: `256,192,200,1,0,0:0:0:0:
+400,300,250,5,0,0:0:0:0:
+100,100,300,1,0,0:0:0:0:`
+                },
+                {
+                    name: "示例4：多个中心物件（边框模式）",
+                    mode: "border",
+                    radius: 80,
+                    interval: 48,
+                    margin: 32,
+                    objects: `288,240,80,5,0,0:0:0:0:
+312,112,100,5,0,0:0:0:0:
+256,192,120,5,0,0:0:0:0:
+200,300,140,5,0,0:0:0:0:
+150,100,160,5,0,0:0:0:0:
+400,200,180,5,0,0:0:0:0:`
+                }
+            ];
+            
+            // 加载示例
+            exampleBtn.addEventListener('click', function() {
+                const exampleList = examples.map((ex, i) => 
+                    `<div class="example-item" data-index="${i}">
+                        <strong>${ex.name}</strong><br>
+                        模式: ${ex.mode === 'fill' ? '填充' : '边框'}, 半径: ${ex.radius}, 间隔: ${ex.interval}, 边距: ${ex.margin}
+                    </div>`
+                ).join('');
+                
+                // 创建示例选择对话框
+                const dialog = document.createElement('div');
+                dialog.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background-color: rgba(0,0,0,0.8);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 1000;
+                `;
+                
+                dialog.innerHTML = `
+                    <div style="background-color: #16213e; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; max-height: 80%; overflow-y: auto;">
+                        <h2 style="color: #00adb5; margin-top: 0;">选择示例</h2>
+                        <div id="exampleList">${exampleList}</div>
+                        <button id="closeDialog" style="margin-top: 20px; padding: 10px 20px; background-color: #3a506b; color: white; border: none; border-radius: 4px; cursor: pointer;">取消</button>
+                    </div>
+                `;
+                
+                document.body.appendChild(dialog);
+                
+                // 为每个示例项添加点击事件
+                document.querySelectorAll('.example-item').forEach(item => {
+                    item.addEventListener('click', function() {
+                        const index = parseInt(this.getAttribute('data-index'));
+                        const ex = examples[index];
+                        
+                        inputObjects.value = ex.objects;
+                        tunnelRadius.value = ex.radius;
+                        objectInterval.value = ex.interval;
+                        maxMargin.value = ex.margin;
+                        setMode(ex.mode);
+                        
+                        document.body.removeChild(dialog);
+                        generateTunnelObjects();
+                    });
+                });
+                
+                // 关闭对话框
+                document.getElementById('closeDialog').addEventListener('click', function() {
+                    document.body.removeChild(dialog);
+                });
+            });
+            
+            // 重置功能
+            resetBtn.addEventListener('click', function() {
+                inputObjects.value = '';
+                outputObjects.value = '';
+                tunnelScreen.innerHTML = '<div class="center-line"></div>';
+                timeInfo.textContent = '';
+                clearStatus();
+            });
+            
+            // 生成隧道物件
+            generateBtn.addEventListener('click', generateTunnelObjects);
+            
+            // 当参数变化时重新生成
+            [tunnelRadius, objectInterval, maxMargin].forEach(input => {
+                input.addEventListener('change', generateTunnelObjects);
+            });
+            
+            // 解析osu物件行
+            function parseObjectLine(line) {
+                line = line.trim();
+                if (!line) return null;
+                
+                const parts = line.split(',');
+                if (parts.length < 5) return null;
+                
+                return {
+                    x: parseInt(parts[0]),
+                    y: parseInt(parts[1]),
+                    time: parseInt(parts[2]),
+                    type: parts[3],
+                    hitSound: parts[4],
+                    rest: parts.slice(5).join(','),
+                    original: line
+                };
+            }
+            
+            // 生成物件行字符串
+            function formatObject(obj) {
+                return `${obj.x},${obj.y},${obj.time},${obj.type},${obj.hitSound}${obj.rest ? ',' + obj.rest : ''}`;
+            }
+            
+            // 生成填充模式的隧道物件（原有的逻辑）
+            function generateFillObjects(obj, radius, interval, margin, isEdge) {
+                const leftObjects = [];
+                const rightObjects = [];
+                
+                // 左侧物件（从中心-半径开始，每次减间隔）
+                for (let x = obj.x - radius; x >= 0; x -= interval) {
+                    if (x !== obj.x) { // 排除中心点
+                        leftObjects.push({
+                            ...obj,
+                            x: x
+                        });
+                    }
+                }
+                
+                // 右侧物件（从中心+半径开始，每次加间隔）
+                for (let x = obj.x + radius; x <= 512; x += interval) {
+                    if (x !== obj.x) { // 排除中心点
+                        rightObjects.push({
+                            ...obj,
+                            x: x
+                        });
+                    }
+                }
+                
+                // 检查边缘空隙，如果需要则添加边缘物件
+                // 左侧边缘
+                if (leftObjects.length > 0) {
+                    const leftMostX = Math.min(...leftObjects.map(o => o.x));
+                    if (leftMostX > margin || isEdge) {
+                        // 在边框模式下，总是添加边缘物件
+                        leftObjects.push({
+                            ...obj,
+                            x: 0,
+                            isEdge: true
+                        });
+                    }
+                } else if (isEdge) {
+                    // 如果没有左侧物件，但在边框模式下，仍然添加边缘物件
+                    leftObjects.push({
+                        ...obj,
+                        x: 0,
+                        isEdge: true
+                    });
+                }
+                
+                // 右侧边缘
+                if (rightObjects.length > 0) {
+                    const rightMostX = Math.max(...rightObjects.map(o => o.x));
+                    if (512 - rightMostX > margin || isEdge) {
+                        // 在边框模式下，总是添加边缘物件
+                        rightObjects.push({
+                            ...obj,
+                            x: 512,
+                            isEdge: true
+                        });
+                    }
+                } else if (isEdge) {
+                    // 如果没有右侧物件，但在边框模式下，仍然添加边缘物件
+                    rightObjects.push({
+                        ...obj,
+                        x: 512,
+                        isEdge: true
+                    });
+                }
+                
+                // 左侧物件按x从小到大排序，右侧物件按x从小到大排序
+                leftObjects.sort((a, b) => a.x - b.x);
+                rightObjects.sort((a, b) => a.x - b.x);
+                
+                return [...leftObjects, ...rightObjects];
+            }
+            
+            // 生成边框模式的隧道物件
+            function generateBorderObjects(obj, radius, interval, margin, isFirstOrLast) {
+                const objects = [];
+                
+                if (isFirstOrLast) {
+                    // 对于第一个和最后一个时刻，使用填充模式
+                    return generateFillObjects(obj, radius, interval, margin, true);
+                } else {
+                    // 对于中间时刻，只生成两侧边缘物件
+                    // 左侧边缘物件
+                    const leftX = obj.x - radius;
+                    if (leftX >= 0) {
+                        objects.push({
+                            ...obj,
+                            x: leftX
+                        });
+                    }
+                    
+                    // 右侧边缘物件
+                    const rightX = obj.x + radius;
+                    if (rightX <= 512) {
+                        objects.push({
+                            ...obj,
+                            x: rightX
+                        });
+                    }
+                    
+                    // 添加x=0和x=512的边缘物件（如果它们不在已生成的物件中）
+                    // 检查是否需要添加x=0
+                    if (objects.findIndex(o => o.x === 0) === -1) {
+                        objects.push({
+                            ...obj,
+                            x: 0,
+                            isEdge: true
+                        });
+                    }
+                    
+                    // 检查是否需要添加x=512
+                    if (objects.findIndex(o => o.x === 512) === -1) {
+                        objects.push({
+                            ...obj,
+                            x: 512,
+                            isEdge: true
+                        });
+                    }
+                    
+                    return objects;
+                }
+            }
+            
+            // 生成隧道物件
+            function generateTunnelObjects() {
+                const inputText = inputObjects.value.trim();
+                if (!inputText) {
+                    showStatus('请输入至少一个物件', 'error');
+                    return;
+                }
+                
+                const radius = parseInt(tunnelRadius.value);
+                const interval = parseInt(objectInterval.value);
+                const margin = parseInt(maxMargin.value);
+                
+                if (isNaN(radius) || radius <= 0 || radius > 512) {
+                    showStatus('隧道半径必须是1-512之间的整数', 'error');
+                    return;
+                }
+                
+                if (isNaN(interval) || interval <= 0 || interval > 200) {
+                    showStatus('物件间隔必须是1-200之间的整数', 'error');
+                    return;
+                }
+                
+                if (isNaN(margin) || margin < 0 || margin > 512) {
+                    showStatus('最大允许边距必须是0-512之间的整数', 'error');
+                    return;
+                }
+                
+                const inputLines = inputText.split('\n');
+                let inputObjectsList = [];
+                
+                // 解析所有输入物件
+                for (let line of inputLines) {
+                    const obj = parseObjectLine(line);
+                    if (obj) {
+                        inputObjectsList.push(obj);
+                    }
+                }
+                
+                if (inputObjectsList.length === 0) {
+                    showStatus('没有找到有效的物件', 'error');
+                    return;
+                }
+                
+                // 按时间排序
+                inputObjectsList.sort((a, b) => a.time - b.time);
+                
+                // 找出最小时间和最大时间
+                const minTime = inputObjectsList[0].time;
+                const maxTime = inputObjectsList[inputObjectsList.length - 1].time;
+                
+                // 更新时间信息显示
+                timeInfo.textContent = `时间范围: ${minTime}ms - ${maxTime}ms (第一个时刻: ${minTime}ms, 最后一个时刻: ${maxTime}ms)`;
+                
+                let outputLines = [];
+                let allObjects = [];
+                
+                // 根据模式生成隧道物件
+                for (let obj of inputObjectsList) {
+                    let generatedObjects = [];
+                    
+                    if (currentMode === 'fill') {
+                        // 填充模式：所有物件都使用填充模式
+                        generatedObjects = generateFillObjects(obj, radius, interval, margin, false);
+                    } else {
+                        // 边框模式：判断是否是第一个或最后一个时刻
+                        const isFirstOrLast = (obj.time === minTime || obj.time === maxTime);
+                        generatedObjects = generateBorderObjects(obj, radius, interval, margin, isFirstOrLast);
+                    }
+                    
+                    // 将生成的物件添加到输出
+                    generatedObjects.forEach(o => {
+                        outputLines.push(formatObject(o));
+                        allObjects.push({
+                            ...o,
+                            isCenter: false,
+                            time: obj.time,
+                            originalX: obj.x,
+                            originalY: obj.y
+                        });
+                    });
+                    
+                    // 添加中心点（仅用于可视化）
+                    allObjects.push({
+                        ...obj,
+                        isCenter: true,
+                        originalX: obj.x,
+                        originalY: obj.y
+                    });
+                }
+                
+                if (outputLines.length === 0) {
+                    showStatus('没有生成任何有效物件', 'error');
+                    outputObjects.value = '';
+                } else {
+                    outputObjects.value = outputLines.join('\n');
+                    const modeName = currentMode === 'fill' ? '填充' : '边框';
+                    showStatus(`成功生成 ${outputLines.length} 个隧道物件 (${modeName}模式)`, 'success');
+                }
+                
+                // 更新可视化
+                updateVisualization(allObjects);
+            }
+            
+            // 更新隧道可视化
+            function updateVisualization(objects) {
+                tunnelScreen.innerHTML = '<div class="center-line"></div>';
+                
+                // 计算缩放比例，使512x384适应可视化区域
+                const screenWidth = tunnelScreen.clientWidth;
+                const screenHeight = tunnelScreen.clientHeight;
+                const scaleX = screenWidth / 512;
+                const scaleY = screenHeight / 384;
+                
+                // 分离中心点和隧道点
+                const centerPoints = objects.filter(obj => obj.isCenter);
+                const tunnelPoints = objects.filter(obj => !obj.isCenter);
+                
+                // 先绘制隧道点
+                tunnelPoints.forEach(obj => {
+                    const element = document.createElement('div');
+                    
+                    // 计算可视化位置
+                    const x = obj.x * scaleX;
+                    const y = obj.y * scaleY;
+                    
+                    element.style.left = `${x}px`;
+                    element.style.top = `${y}px`;
+                    
+                    if (obj.isEdge) {
+                        element.className = 'edge-point';
+                        element.title = `边缘点 (${obj.x}, ${obj.y}) 时间: ${obj.time}ms`;
+                    } else {
+                        element.className = 'tunnel-point';
+                        element.title = `隧道点 (${obj.x}, ${obj.y}) 时间: ${obj.time}ms`;
+                    }
+                    
+                    tunnelScreen.appendChild(element);
+                });
+                
+                // 再绘制中心点（在最上层）
+                centerPoints.forEach(obj => {
+                    const element = document.createElement('div');
+                    
+                    // 计算可视化位置
+                    const x = obj.x * scaleX;
+                    const y = obj.y * scaleY;
+                    
+                    element.style.left = `${x}px`;
+                    element.style.top = `${y}px`;
+                    
+                    element.className = 'tunnel-center';
+                    element.title = `中心点 (${obj.x}, ${obj.y}) 时间: ${obj.time}ms`;
+                    
+                    tunnelScreen.appendChild(element);
+                });
+            }
+            
+            // 显示状态消息
+            function showStatus(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = `status ${type}`;
+                
+                // 3秒后自动清除消息
+                setTimeout(clearStatus, 3000);
+            }
+            
+            // 清除状态消息
+            function clearStatus() {
+                statusMessage.textContent = '';
+                statusMessage.className = 'status';
+            }
+            
+            // 初始生成
+            generateTunnelObjects();
+        });
+    </script>
+</body>
+</html>
